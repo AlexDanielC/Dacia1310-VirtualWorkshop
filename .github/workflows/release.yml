@@ -22,7 +22,24 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm run desktop
+      # The release is usually published by hand with the exe the owner tested.
+      # Then this job only fills in a missing exe and never replaces the tested one.
       - name: Publish release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" portable/Dacia1310.exe --title "Dacia 1310 Virtual Workshop ${{ github.ref_name }}" --notes-file docs/release-notes/${{ github.ref_name }}.md
+          TAG: ${{ github.ref_name }}
+        run: |
+          exe=portable/Dacia1310.exe
+          notes="docs/release-notes/$TAG.md"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "Dacia1310.exe"; then
+              echo "Release $TAG already has Dacia1310.exe; leaving it unchanged."
+            else
+              gh release upload "$TAG" "$exe"
+            fi
+          elif [ -f "$notes" ]; then
+            gh release create "$TAG" "$exe" --title "Dacia 1310 Virtual Workshop $TAG" --notes-file "$notes"
+          else
+            gh release create "$TAG" "$exe" --title "Dacia 1310 Virtual Workshop $TAG" --generate-notes
+          fi
