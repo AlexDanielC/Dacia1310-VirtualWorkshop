@@ -15,6 +15,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
   tamburi, cilindri de roată și limitator de presiune; caseta de direcție, bieletele și coloana
   volanului. Fiecare piesă are card cu acces, legături și verificări din manual (pp. 118–140).
   Căutarea le arată de dedesubt, în raze X, fără să deschidă capota.
+- Datele pentru diagnoză: 69 de simptome din Tabelele 17.1–17.7 ale manualului, cu cauze,
+  remedieri, cine le poate face (posesor sau atelier) și pagina.
 - „Izolează” apăsat a doua oară devine „Arată tot” și readuce toate piesele. După „Ascunde”,
   butonul „Arată tot” din panoul lateral pulsează discret ca să se vadă unde este.
 
