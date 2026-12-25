@@ -1218,3 +1218,196 @@ kbd {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* ---------- diagnosis ---------- */
+.diag-toggle::before {
+  content: "🩺";
+}
+
+.diag-toggle small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.diag {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 14px 16px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.diag-intro,
+.diag-hint,
+.diag-source {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin: 2px 0 10px;
+}
+
+.diag-source {
+  margin-top: 14px;
+  color: var(--ink-3);
+}
+
+.diag > input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.diag-groups h4 {
+  margin: 14px 0 4px;
+  font-family: var(--font-din);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.diag-symptom {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.diag-symptom:hover {
+  background: var(--paper-2);
+}
+
+.diag-symptom small {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.diag-empty {
+  color: var(--ink-3);
+  margin-top: 12px;
+}
+
+.diag-back {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.diag-head small {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.diag-head h3 {
+  margin: 2px 0 6px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.diag-head p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.diag-causes {
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+.diag-causes li {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.diag-causes li:hover {
+  border-color: var(--info);
+}
+
+.diag-cause {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.diag-cause b {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.diag-who {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diag-who.owner {
+  background: #e3f1e9;
+  color: var(--ok);
+}
+
+.diag-who.shop {
+  background: #f1ece3;
+  color: var(--muted);
+}
+
+.diag-fix {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.diag-fix small {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.diag-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.diag-parts button {
+  padding: 2px 8px;
+  border: 1px solid #c9d8e8;
+  border-radius: 999px;
+  background: #eef4fa;
+  color: var(--info);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.diag-parts button:hover {
+  background: #dfe9f3;
+}

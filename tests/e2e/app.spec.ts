@@ -133,6 +133,27 @@ test("the maintenance filter lists only parts with intervals and opens their che
   await expect(page.locator('[data-act="xray"]')).not.toHaveClass(/on/);
 });
 
+test("diagnosis finds a symptom, lists its causes and goes to their parts", async ({ page }) => {
+  await page.locator("#btn-diag").click();
+  await expect(page.locator("#btn-diag")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#tree")).toBeHidden();
+  await page.locator("#diag input").fill("fierbe");
+  await page.locator("#diag input").press("Enter");
+  await expect(page.locator("#diag .diag-head h3")).toHaveText("Motorul se supraîncălzește");
+  await expect(page.locator("#diag .diag-causes li")).toHaveCount(7);
+  await expect(page.locator("#diag .diag-causes li").first()).toContainText("p. 189");
+  await expect(page.locator('[data-act="xray"]')).toHaveClass(/on/);
+  await page.locator("#diag .diag-parts button", { hasText: "Termostat" }).click();
+  await expect(page.locator("#info h3")).toHaveText("Termostat");
+  await expect(page.locator("#diag .diag-head h3")).toBeVisible();
+  await page.locator("#diag .diag-back").click();
+  await expect(page.locator("#diag .diag-symptom").first()).toBeVisible();
+  // the maintenance filter takes the sidebar back
+  await page.keyboard.press("m");
+  await expect(page.locator("#btn-diag")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#tree")).toBeVisible();
+});
+
 test("a part opens from the tag above it and by double-click", async ({ page }) => {
   const isOpen = (id: string) =>
     page.evaluate((p) => (window.__workshop!.app as { car: { isOpen(id: string): boolean } }).car.isOpen(p), id);

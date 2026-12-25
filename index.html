@@ -47,8 +47,17 @@
           >
             <span class="grow">Puncte de întreținere</span><small id="maint-count"></small>
           </button>
+          <button
+            id="btn-diag"
+            class="maint-toggle diag-toggle"
+            aria-pressed="false"
+            title="Pornește de la un simptom: cauzele posibile, remedierea și piesele implicate"
+          >
+            <span class="grow">Diagnoză</span><small>după simptom</small>
+          </button>
         </div>
         <nav id="tree" class="tree" aria-label="Componente"></nav>
+        <div id="diag" class="diag" hidden></div>
         <div class="sidebar-foot">
           <button id="btn-show-all" class="link-btn">Arată tot</button>
           <button id="btn-reset" class="link-btn">Resetează</button>
@@ -119,8 +128,8 @@
       <footer class="statusbar">
         <span class="crumbs" id="crumbs">Model 3D / Reconstituire</span>
         <span class="keys">
-          <b>Glisare</b> rotire <b>Rotiță</b> zoom <b>Buton central</b> panoramare <b>Click</b> selectare <b>Dublu click</b> deschide
-          <b>F</b> centrare <b>E</b> acționare <b>H</b> ascunde <b>F1</b> ajutor
+          <b>Glisare</b> rotire <b>Rotiță</b> zoom <b>Buton central</b> panoramare <b>Click</b> selectare
+          <b>Dublu click</b> deschide <b>F</b> centrare <b>E</b> acționare <b>H</b> ascunde <b>F1</b> ajutor
         </span>
       </footer>
     </div>

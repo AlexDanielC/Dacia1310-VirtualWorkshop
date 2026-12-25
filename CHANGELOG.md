@@ -21,6 +21,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
   brațe, geometrie) apar în carduri și în Punctele de întreținere.
 - Datele pentru diagnoză: 69 de simptome din Tabelele 17.1–17.7 ale manualului, cu cauze,
   remedieri, cine le poate face (posesor sau atelier) și pagina.
+- Butonul „Diagnoză”: alegi sau cauți simptomul („fierbe”, „nu pornește”), vezi cauzele în
+  ordinea din manual și piesele implicate, conturate în raze X, cu camera îndreptată spre ele.
+  Mouse-ul pe o cauză arată doar piesele ei; un clic pe numele piesei îi deschide cardul.
 - „Izolează” apăsat a doua oară devine „Arată tot” și readuce toate piesele. După „Ascunde”,
   butonul „Arată tot” din panoul lateral pulsează discret ca să se vadă unde este.
 

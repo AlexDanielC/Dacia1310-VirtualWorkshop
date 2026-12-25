@@ -7,6 +7,7 @@ const MOUSE: [string, string][] = [
   ["Mouse peste piesă", "Numele ei și ce face dublu clicul"],
   ["Click", "Selectează piesa; deasupra ei apar acțiunile (Deschide, Centrează, Izolează, Ascunde). Izolează apăsat din nou readuce tot; ce ascunzi revine cu „Arată tot”"],
   ["Dublu click", "Deschide / închide ușile, capota, portbagajul, geamurile; altfel centrează"],
+  ["Butonul Diagnoză", "Alegi simptomul; vezi cauzele din manual (cap. 17), cine le poate rezolva și piesele implicate"],
 ];
 
 const KEYS: [string, string][] = [

@@ -11,6 +11,8 @@ import { saveCapture } from "./core/capture";
 import { CATEGORIES, PARTS, PART_BY_ID, isUnderHood, type Part } from "./data/catalog";
 import { linkedIds, maintenanceOf, workshopOf, type Approach } from "./data/workshop";
 import { Tree } from "./ui/Tree";
+import { Diagnosis } from "./ui/Diagnosis";
+import { SYMPTOM_BY_ID, partsOf, type Symptom } from "./data/diagnosis";
 import { InfoCard, actionLabel, type SectionId } from "./ui/InfoCard";
 import { initHelp, toggleHelp } from "./ui/help";
 import { $, $$, h, toast } from "./ui/dom";
@@ -35,6 +37,8 @@ export interface WorkshopApi {
   setEnv(id: EnvId): Promise<void>;
   setXray(on: boolean): void;
   maintenance(on: boolean): void;
+  /** open the diagnosis panel on a symptom (null closes it) */
+  diagnose(symptom: string | null): void;
   /** page coordinates of a part's centre (for tests that click in the scene) */
   screenOf(id: string): { x: number; y: number };
   setLights(on: boolean): void;
@@ -57,6 +61,10 @@ class App {
   private maint: Map<string, { badge: string; title: string }> | null = null;
   /** X-ray was switched on by search, so search may switch it off again */
   private autoXray = false;
+  diagnosis!: Diagnosis;
+  private diagOn = false;
+  /** the symptom open in the diagnosis panel; its parts stay outlined and solid in X-ray */
+  private symptom: Symptom | null = null;
   private undo: Undo[] = [];
   private envIndex = 0;
 
@@ -94,6 +102,12 @@ class App {
       close: () => this.select(null),
     });
 
+    this.diagnosis = new Diagnosis({
+      symptom: (sym) => this.showSymptom(sym),
+      part: (id) => this.goTo(id),
+      hover: (ids) => this.showLinks(this.selected, undefined, ids ?? undefined),
+      available: (id) => this.car.parts.has(id),
+    });
     this.bindPicking();
     this.bindToolbar();
     this.bindSearch();
@@ -123,6 +137,7 @@ class App {
   /** Show only the parts the manual gives a maintenance interval for. */
   setMaintenance(on: boolean) {
     if (on === !!this.maint) return;
+    if (on) this.setDiagnosis(false);
     if (on) {
       const notes = new Map<string, { badge: string; title: string }>();
       for (const p of PARTS) {
@@ -150,6 +165,48 @@ class App {
     btn.setAttribute("aria-pressed", String(on));
     this.showLinks(this.selected);
     if (this.selected && this.info.current) this.info.show(this.info.current, on ? "verificari" : undefined);
+  }
+
+  /** Fault finding in the sidebar in place of the component tree. */
+  setDiagnosis(on: boolean) {
+    if (on === this.diagOn) return;
+    this.diagOn = on;
+    if (on) this.setMaintenance(false);
+    $("#tree").hidden = on;
+    $("#diag").hidden = !on;
+    const btn = $("#btn-diag");
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    if (on) this.diagnosis.show(null);
+    else this.showSymptom(null);
+  }
+
+  /** Outline every part a symptom involves, keep them solid in X-ray and bring them into view. */
+  showSymptom(sym: Symptom | null) {
+    this.symptom = sym;
+    if (!sym) {
+      if (this.autoXray && this.car.xray && !this.selected) this.setXray(false);
+      this.showLinks(this.selected);
+      return;
+    }
+    const ids = partsOf(sym).filter((id) => this.car.parts.has(id));
+    this.select(null);
+    this.leavePhoto();
+    const hidden = ids.filter((id) => this.car.isVisible(id) === false);
+    if (hidden.length) this.setVisible(hidden, true);
+    const approaches = ids.map((id) => this.approachOf(id)).filter(Boolean);
+    if (approaches.includes("sus")) this.setOpen("capota", true);
+    if (approaches.length && !this.car.xray) {
+      this.setXray(true);
+      this.autoXray = true;
+    }
+    this.car.setXray(this.car.xray, this.xrayKeep());
+    this.showLinks(null);
+    if (!ids.length) return;
+    const box = new THREE.Box3();
+    for (const id of ids) box.union(this.car.partBox(id));
+    const below = approaches.filter((a) => a === "jos").length;
+    this.focusBox(box, !approaches.length ? undefined : below > approaches.length / 2 ? "jos" : "sus");
   }
 
   /**
@@ -201,15 +258,26 @@ class App {
 
   /** The selected part and the parts linked to it stay solid in X-ray. */
   private xrayKeep() {
-    return this.selected ? [this.selected, ...linkedIds(this.selected)] : [];
+    if (this.selected) return [this.selected, ...linkedIds(this.selected)];
+    return this.symptom ? partsOf(this.symptom) : [];
   }
 
   /**
    * Outline the parts linked to the selected one (or only the hovered link);
    * with nothing selected in the maintenance filter, every maintenance point.
    */
-  showLinks(id: string | null, only?: string) {
-    const ids = only ? [only] : id ? linkedIds(id) : this.maint ? [...this.maint.keys()] : [];
+  showLinks(id: string | null, only?: string, many?: string[]) {
+    const ids =
+      many ??
+      (only
+        ? [only]
+        : id
+          ? linkedIds(id)
+          : this.symptom
+            ? partsOf(this.symptom)
+            : this.maint
+              ? [...this.maint.keys()]
+              : []);
     this.viewer.linkOutline.selectedObjects = ids.flatMap((l) => this.car.meshesOf(l).filter((m) => m.visible));
     this.viewer.invalidate();
   }
@@ -238,7 +306,7 @@ class App {
     if (hidden && !this.car.xray) {
       this.setXray(true);
       this.autoXray = true;
-    } else if (!hidden && !this.maint && this.autoXray && this.car.xray) {
+    } else if (!hidden && !this.maint && !this.symptom && this.autoXray && this.car.xray) {
       this.setXray(false);
     }
     this.select(id, hidden ? "acces" : undefined);
@@ -257,9 +325,12 @@ class App {
    * the car; "sus" looks down over the front and the part's side, "jos" from below.
    */
   focus(id: string | null = this.selected, approach = this.approachOf(id)) {
+    this.focusBox(id ? this.car.partBox(id) : this.car.box, approach, !id);
+  }
+
+  private focusBox(box: THREE.Box3, approach?: Approach, whole = false) {
     this.leavePhoto();
     this.markView(null); // a part view is none of the named views
-    const box = id ? this.car.partBox(id) : this.car.box;
     if (box.isEmpty()) return;
     const carCentre = this.car.box.getCenter(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
@@ -273,7 +344,7 @@ class App {
       dir.set(below ? 0.25 : 0.1, below ? -1 : 1, side * (below ? 0.35 : 0.85));
     } else {
       dir.y = 0;
-      if (!id || dir.length() < 0.35) dir.copy(VIEWS.perspective.position).sub(VIEWS.perspective.target).setY(0);
+      if (whole || dir.length() < 0.35) dir.copy(VIEWS.perspective.position).sub(VIEWS.perspective.target).setY(0);
       dir.normalize();
       dir.y = 0.42;
     }
@@ -701,6 +772,7 @@ class App {
     for (const id of this.car.parts.keys()) this.car.setVisible(id, true);
     this.afterVisibility();
     this.setMaintenance(false);
+    this.setDiagnosis(false);
     this.setXray(false);
     this.setLights(false);
     this.setRotate(false);
@@ -718,6 +790,7 @@ class App {
 
   private bindSearch() {
     $("#btn-maint").addEventListener("click", () => this.setMaintenance(!this.maint));
+    $("#btn-diag").addEventListener("click", () => this.setDiagnosis(!this.diagOn));
     const input = $<HTMLInputElement>("#search");
     const list = $("#search-results");
     let active = 0;
@@ -854,6 +927,13 @@ window.__workshop = {
   setEnv: (id) => app.setEnv(id),
   setXray: (on) => app.setXray(on),
   maintenance: (on) => app.setMaintenance(on),
+  diagnose: (id) => {
+    app.setDiagnosis(!!id);
+    const sym = id ? SYMPTOM_BY_ID.get(id) : undefined;
+    if (!sym) return;
+    app.diagnosis.show(sym);
+    app.showSymptom(sym);
+  },
   screenOf: (id) => {
     const p = app.car.partBox(id).getCenter(new THREE.Vector3()).project(app.viewer.camera);
     const r = app.viewer.renderer.domElement.getBoundingClientRect();
