@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-26
+
 ### Adăugat
 - Panouri interioare la cele patru portiere: capac negru, inserție din stofă bej-maro, mâner
   interior în carcasă, mâner-cotieră, manivelă pe rozetă (față reconstituit, spate didactic).
