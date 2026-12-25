@@ -25,7 +25,7 @@ O aplicație desktop care reconstituie Dacia 1310 berlină în 3D, cât mai fide
 
 Forma caroseriei nu este desenată „din ochi”. Proporțiile pornesc de la cotele fișei de omologare FIA A-5151 (lungime 4 348 mm, lățime 1 636 mm, ampatament 2 441 mm). Restul formei este măsurat din fotografii, prin calibrarea camerei pe roți și faruri. Modul **Comparație** suprapune modelul peste fotografia de referință, din exact același unghi.
 
-## Funcții în v0.1
+## Funcții
 
 - Model 3D al caroseriei cu panouri separate, rosturi reale, geamuri cu garnituri, faruri, stopuri, bare, jante și numere fictive
 - Randare fizică (PBR): vopsea cu lac, crom, sticlă, cauciuc, iluminare HDRI
@@ -38,6 +38,10 @@ Forma caroseriei nu este desenată „din ochi”. Proporțiile pornesc de la co
 - Fișe de componente pe două niveluri (Începător / Avansat), cu statut de precizie
 - Vedere **Foto** și **Comparație** cu fotografii Wikimedia Commons calibrate
 - Captură 1920×1080 din aplicație (F8)
+- Fișe de atelier cu acces, legături și verificări, cu pagina din manualul de reparații (v0.2)
+- Compartimentul motor și **Puncte de întreținere** (M), cu intervalele din manual (v0.2)
+- Sub mașină: suspensii, frâne, direcție, frâna de mână, conducte de frână și evacuare, didactic (v0.3)
+- **Diagnoză** după simptom: cauzele din tabelele de defecte ale manualului și piesele implicate, arătate în scenă (v0.3)
 
 Planul complet, de la caroserie la motor, electrică și diagnostic, este în [docs/PLAN.md](docs/PLAN.md).
 
@@ -98,6 +102,8 @@ Codul este sub licența [MIT](LICENSE). Modelul 3D și resursele proprii sunt su
 - The body is generated procedurally in Blender from Python scripts. Its proportions come from the FIA homologation form A-5151, and the rest of the shape is measured from camera-calibrated Wikimedia Commons photographs. **Compare** mode overlays the model on a reference photo from the solved camera.
 - Three.js PBR rendering with HDRI lighting; studio, modelled workshop and technical-grid environments; realistic and technical display modes.
 - Openable doors, hood and trunk; X-ray; hide, isolate and undo; Romanian search with popular part names.
+- Workshop cards (access, linked parts, checks) citing the repair manual's pages; engine bay, under-car parts and maintenance points.
+- **Diagnosis** by symptom: causes from the manual's fault tables, with the parts involved shown in the scene.
 - Every component card states its accuracy: *documented*, *reconstructed*, *didactic* or *unverified*. Torque values, tolerances or wiring are never invented.
 
 Build: `npm install`, then `npm run dev` (browser) or `npm run desktop` (portable exe). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

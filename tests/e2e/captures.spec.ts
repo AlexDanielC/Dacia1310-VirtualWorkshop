@@ -105,6 +105,29 @@ const FRAMES: [string, Step[]][] = [
       ["wait", 1300],
     ],
   ],
+  [
+    "16_Dedesubt_Suspensie",
+    [
+      ["setEnv", "studio"],
+      ["select", "brat_inf_fs"],
+      ["wait", 1500],
+    ],
+  ],
+  [
+    "17_Diagnoza_Supraincalzire",
+    [
+      ["select", null],
+      ["diagnose", "supraincalzire"],
+      ["wait", 1500],
+    ],
+  ],
+  [
+    "18_Diagnoza_Frane",
+    [
+      ["diagnose", "trage_la_franare"],
+      ["wait", 1500],
+    ],
+  ],
 ];
 
 test("standard captures", async ({ page }) => {

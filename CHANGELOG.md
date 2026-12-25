@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-26
+
 ### Adăugat
 - Interacțiune direct în scenă: cu mouse-ul peste o piesă, aceasta se conturează și apare
   numele ei lângă cursor; la clic, deasupra piesei apar acțiunile ei (Deschide / Închide,
