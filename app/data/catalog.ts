@@ -498,13 +498,14 @@ export const PARTS: Part[] = [
   },
   {
     id: "toba_finala",
-    name: "Țeavă de eșapament",
-    aliases: ["eșapament", "esapament", "tobă", "toba", "evacuare"],
-    category: "fata_spate",
+    name: "Tobă finală și țeavă de eșapament",
+    aliases: ["tobă finală", "toba finala", "tobă", "toba", "țeavă eșapament", "evacuare"],
+    category: "alimentare",
     status: "didactic",
-    beginner: "Capătul țevii prin care ies gazele arse.",
-    advanced: "Doar ieșirea țevii este reprezentată. Linia completă de evacuare va fi modelată în v0.6.",
-    location: "Sub bara spate.",
+    beginner: "Toba din spate, care reduce zgomotul, și capătul țevii prin care ies gazele arse.",
+    advanced:
+      "Tobă transversală în spatele punții și ieșirea țevii sub bara spate, pe stânga. Formă și traseu schematice (manualul nu are un capitol despre evacuare).",
+    location: "Sub partea din spate, în spatele punții; ieșirea sub bara spate.",
   },
   ...(
     [

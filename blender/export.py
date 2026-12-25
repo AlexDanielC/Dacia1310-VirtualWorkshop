@@ -136,6 +136,9 @@ PARTS: dict[str, tuple[list[str], tuple[float, float, float] | None]] = {
     "caseta_directie": (["steer_rack"], None),
     "bielete_directie": (["steer_tierod"], None),
     "coloana_directie": (["steer_column"], None),
+    "frana_mana": (["hbrake_"], None),
+    "conducte_frana": (["bline_"], None),
+    "esapament": (["exh_"], None),
 }
 NESTED = {
     "geam_fs": "portiera_fs", "geam_fd": "portiera_fd", "geam_ss": "portiera_ss", "geam_sd": "portiera_sd",

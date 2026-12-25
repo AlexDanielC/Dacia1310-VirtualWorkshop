@@ -15,6 +15,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
   tamburi, cilindri de roată și limitator de presiune; caseta de direcție, bieletele și coloana
   volanului. Fiecare piesă are card cu acces, legături și verificări din manual (pp. 118–140).
   Căutarea le arată de dedesubt, în raze X, fără să deschidă capota.
+- Frâna de mână (manetă pe podea, cablu principal și secundar), conductele și furtunurile de
+  frână după schema fig. 9.1, linia de evacuare schematică cu tobă intermediară și tobă finală.
+  Intervalele din Tab. 15.1, rd. 28–42 (frâna de mână, saboți, plăcuțe, discuri, amortizoare,
+  brațe, geometrie) apar în carduri și în Punctele de întreținere.
 - Datele pentru diagnoză: 69 de simptome din Tabelele 17.1–17.7 ale manualului, cu cauze,
   remedieri, cine le poate face (posesor sau atelier) și pagina.
 - „Izolează” apăsat a doua oară devine „Arată tot” și readuce toate piesele. După „Ascunde”,

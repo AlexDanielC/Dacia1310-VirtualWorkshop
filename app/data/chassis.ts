@@ -219,8 +219,47 @@ export const CHASSIS_PARTS: Part[] = [
     category: "frane",
     beginner: "Micșorează frânarea spatelui când mașina e goală, ca roțile din spate să nu se blocheze.",
     advanced:
-      "Montat în spate pe circuitul roților din spate, acționat de tija 15 după cât de încărcată este puntea spate (fig. 9.8). Din cauza lui, aerisirea se face cu mașina pe roți. Locul exact de prindere este schematic.",
-    location: "Sub caroserie, în spate, deasupra punții (loc schematic).",
+      "Montat în spate pe circuitul roților din spate, lângă lonjeronul drept, înaintea punții (fig. 9.1); tija 15 îl acționează după cât de încărcată este puntea spate (fig. 9.8). Din cauza lui, aerisirea se face cu mașina pe roți.",
+    location: "Sub caroserie, în spate, lângă lonjeronul drept, înaintea punții.",
+  }),
+  part({
+    id: "frana_mana",
+    name: "Frâna de mână",
+    aliases: ["frână de mână", "frana de mana", "manetă frână", "cablu frână", "cabluri frână de mână", "egalizator"],
+    category: "frane",
+    beginner:
+      "Maneta dintre scaunele din față și cablurile care frânează roțile din spate. Ține mașina pe loc parcată.",
+    advanced:
+      "Frână mecanică numai pe roțile din spate, independentă de circuitul hidraulic: maneta (14) trage cablul principal (12), care se împarte prin cablul secundar (13) la levierele din cele două tamburi (fig. 9.1, 9.6). Maneta stă pe podea de la modelul 1972 (p. 154). Traseul cablurilor este schematic.",
+    location: "Maneta între scaunele din față; cablurile pe sub podea, până la roțile din spate.",
+  }),
+  part({
+    id: "conducte_frana",
+    name: "Conducte și furtunuri de frână",
+    aliases: ["conducte frână", "conducta frana", "furtun frână", "furtunuri frână", "racord trei căi", "țeavă frână"],
+    category: "frane",
+    beginner: "Țevile subțiri și furtunurile prin care lichidul de frână ajunge de la pompă la roți.",
+    advanced:
+      "Conducte rigide (4) din oțel sau cupru, prinse pe planșeu cu agrafe, și racorduri flexibile (5) din cauciuc spre roți și spre punte. Conducta spre spate trece prin limitatorul de presiune (10) și se desparte la racordul cu trei căi (11) de pe axă (fig. 9.1). Traseele sunt schematice.",
+    location: "De la pompa centrală, pe sub podea, până la cele patru roți.",
+  }),
+  part({
+    id: "esapament",
+    name: "Linia de evacuare (eșapament)",
+    aliases: [
+      "eșapament",
+      "esapament",
+      "evacuare",
+      "țeavă eșapament",
+      "tobă intermediară",
+      "toba",
+      "suporți eșapament",
+    ],
+    category: "alimentare",
+    beginner: "Țeava care duce gazele arse de la motor spre spatele mașinii, pe sub podea.",
+    advanced:
+      "Schematic: țeava de la galerie, o tobă intermediară, țeava pe sub puntea spate și suporții elastici. Manualul nu are un capitol despre evacuare (apare doar la scoaterea motorului și a cutiei, pp. 223–225, 268); traseul și numărul tobelor nu sunt verificate.",
+    location: "Pe sub podea, de la motor până la tobă finală.",
   }),
   // ---------------------------------------------------------------- steering
   part({
@@ -294,6 +333,34 @@ const STEER_15000: Check = {
   status: "documentat",
 };
 
+const t151 = (row: number, what: string, interval: string, tool?: string): Check => ({
+  what,
+  interval,
+  ...(tool ? { tool } : {}),
+  ref: { p: 172, fig: `tab. 15.1, rd. ${row}` },
+  status: "documentat",
+});
+const ARM_NUTS = t151(
+  28,
+  "Strângerea la cuplu a piulițelor autoblocante de la brațele suspensiei",
+  "la 15 000 km (prima la 2 000)",
+  "cheie dinamometrică",
+);
+const TIE_NUTS = t151(
+  29,
+  "Strângerea piulițelor tiranților la semipunțile față",
+  "la 15 000 km (prima la 500)",
+  "cheie dinamometrică",
+);
+const FRONT_BOOTS = t151(30, "Jocurile și starea burdufurilor de protecție la roțile suspensiei față", "la 15 000 km");
+const SHOCKS_5000 = t151(31, "Controlul amortizoarelor: scurgeri, zgomote, eficacitate", "la 5 000 km");
+const PADS = t151(32, "Controlul plăcuțelor de frână", "la 5 000 km (primul la 10 000)", "șubler");
+const GEOMETRY = t151(37, "Paralelismul, unghiul de fugă și cel de carosaj", "la 15 000 km", "trusă FACOM");
+const HANDBRAKE = t151(34, "Controlul și, la nevoie, reglajul frânei de mână", "la 15 000 km");
+const SHOES = t151(35, "Reglarea distanței saboți–tambur la frânele din spate", "la 15 000 km");
+const REAR_BEARINGS = t151(36, "Strângerea rulmenților roților din spate", "la 45 000 km", "cheie dinamometrică");
+const DISC_THICK = t151(42, "Măsurarea grosimii discurilor de frână", "la 10 000 km");
+
 const below = (summary: string, ref: ManualRef = { p: 135 }) => ({
   summary,
   from: "jos" as const,
@@ -307,7 +374,7 @@ const frontArm = (k: string, other: string): Workshop => ({
     { to: `fuzeta_${k}`, kind: "mecanic", text: "Prins de fuzetă printr-o rotulă." },
     { to: other, kind: "mecanic", text: "Împreună cu celălalt braț ține fuzeta (paralelogram deformabil)." },
   ],
-  checks: [FRONT_5000],
+  checks: [FRONT_5000, ARM_NUTS],
 });
 
 const W: Record<string, Workshop> = {};
@@ -330,15 +397,7 @@ for (const [k] of FRONT) {
         text: "Tirantul se prinde de lonjeron, brațul de traversa din față.",
       },
     ],
-    checks: [
-      FRONT_5000,
-      {
-        what: "Strângerea axelor brațelor și a tiranților",
-        value: "la cuplul prescris",
-        ref: { p: 137 },
-        status: "documentat",
-      },
-    ],
+    checks: [FRONT_5000, ARM_NUTS, TIE_NUTS],
   };
   W[`fuzeta_${k}`] = {
     access: below("Roata scoasă, de dedesubt; rulmenții și rotulele se schimbă numai în atelier."),
@@ -348,6 +407,7 @@ for (const [k] of FRONT) {
       { to: "bielete_directie", kind: "mecanic", text: "Bieleta de direcție o rotește la viraj." },
       { to: "axe_planetare", kind: "mecanic", text: "Axa planetară trece prin ea până la butuc." },
     ],
+    checks: [FRONT_BOOTS, GEOMETRY],
   };
   W[`amortizor_${k}`] = {
     access: {
@@ -360,7 +420,7 @@ for (const [k] of FRONT) {
       { to: `arc_${k}`, kind: "mecanic", text: "Arcul este montat concentric, în jurul lui." },
       { to: `brat_sup_${k}`, kind: "fixare", text: "Jos se prinde de brațul superior." },
     ],
-    checks: [SHOCK_TEST, SHOCK_TORQUE, FRONT_5000],
+    checks: [SHOCKS_5000, SHOCK_TEST, SHOCK_TORQUE],
     note: "Un amortizor schimbat singur trebuie să fie de același tip și aceeași marcă; se admite înlocuirea unui singur amortizor pe o punte (p. 138).",
   };
   W[`arc_${k}`] = {
@@ -388,14 +448,15 @@ for (const [k] of FRONT) {
       { to: `etrier_${k}`, kind: "mecanic", text: "Etrierul îl strânge între plăcuțe." },
       { to: `fuzeta_${k}`, kind: "mecanic", text: "Se rotește pe fuzetă, pe doi rulmenți." },
     ],
+    checks: [DISC_THICK],
   };
   W[`etrier_${k}`] = {
     access: below("Roata scoasă; șurubul de aerisire este pe etrier.", { p: 123, fig: "9.3" }),
     links: [
       { to: `disc_frana_${k}`, kind: "mecanic", text: "Strânge discul." },
-      { to: "pompa_frana", kind: "fluid", text: "Primește lichid de la pompa centrală, prin conductă și furtun." },
+      { to: "conducte_frana", kind: "fluid", text: "Primește lichid de la pompa centrală, prin conductă și furtun." },
     ],
-    checks: [BLEED],
+    checks: [PADS, BLEED],
   };
 }
 for (const [k] of REAR) {
@@ -413,14 +474,16 @@ for (const [k] of REAR) {
       { to: `arc_${k}`, kind: "mecanic", text: "Este montat în interiorul arcului." },
       { to: "punte_spate", kind: "fixare", text: "Jos se prinde de axă." },
     ],
-    checks: [SHOCK_TEST],
+    checks: [SHOCKS_5000, SHOCK_TEST],
   };
   W[`tambur_${k}`] = {
     access: below("Roata scoasă, apoi tamburul; saboții sunt înăuntru.", { p: 124, fig: "9.6" }),
     links: [
       { to: `cilindru_roata_${k}`, kind: "mecanic", text: "Cilindrul de roată apasă saboții pe tambur." },
       { to: "punte_spate", kind: "mecanic", text: "Se rotește pe fuzeta sudată la capătul axei." },
+      { to: "frana_mana", kind: "mecanic", text: "Cablul frânei de mână acționează levierul din tambur." },
     ],
+    checks: [SHOES, REAR_BEARINGS],
   };
   W[`cilindru_roata_${k}`] = {
     access: below("De dedesubt, pe talerul frânei; orificiul de aerisire este pe partea dinspre mașină.", {
@@ -429,7 +492,11 @@ for (const [k] of REAR) {
     }),
     links: [
       { to: `tambur_${k}`, kind: "mecanic", text: "Împinge saboții spre tambur." },
-      { to: "limitator_presiune", kind: "fluid", text: "Primește lichid prin limitatorul de presiune." },
+      {
+        to: "conducte_frana",
+        kind: "fluid",
+        text: "Primește lichid prin limitatorul de presiune și racordul cu trei căi.",
+      },
     ],
     checks: [BLEED],
   };
@@ -485,10 +552,48 @@ export const CHASSIS_WORKSHOP: Record<string, Workshop> = {
     links: [{ to: "punte_spate", kind: "mecanic", text: "Lucrează împreună cu axa." }],
     checks: [{ what: "Starea flexiblocurilor barei stabilizatoare", ref: { p: 140 }, status: "documentat" }],
   },
+  frana_mana: {
+    access: below("Maneta din habitaclu; reglajul și cablurile, de dedesubt, în atelier.", { p: 121, fig: "9.1" }),
+    links: [
+      { to: "tambur_ss", kind: "mecanic", text: "Cablul secundar trage levierul din tamburul stâng." },
+      { to: "tambur_sd", kind: "mecanic", text: "Și pe cel din tamburul drept." },
+    ],
+    checks: [HANDBRAKE],
+  },
+  conducte_frana: {
+    access: below("De dedesubt; conductele sunt prinse cu agrafe pe planșeu.", { p: 123 }),
+    links: [
+      { to: "pompa_frana", kind: "fluid", text: "Pornesc de la pompa centrală." },
+      { to: "etrier_fs", kind: "fluid", text: "Furtun spre etrierul stâng." },
+      { to: "etrier_fd", kind: "fluid", text: "Furtun spre etrierul drept." },
+      { to: "limitator_presiune", kind: "fluid", text: "Conducta spre spate trece prin limitator." },
+      { to: "cilindru_roata_ss", kind: "fluid", text: "Ajung la cilindrii roților din spate." },
+    ],
+    checks: [BLEED],
+  },
+  esapament: {
+    access: below("De dedesubt, cu mașina pe rampă sau pe canal.", { p: 224 }),
+    links: [
+      { to: "galerie", kind: "fluid", text: "Primește gazele din galeria de evacuare." },
+      { to: "toba_finala", kind: "fluid", text: "Le duce la toba finală." },
+    ],
+    checks: [
+      t151(
+        25,
+        "Strângerea piulițelor de la galeriile de admisie și evacuare",
+        "interval neclar în scanare",
+        "cheie dinamometrică",
+      ),
+    ],
+  },
+  toba_finala: {
+    access: below("De dedesubt, în spate; ieșirea se vede sub bara spate.", { p: 224 }),
+    links: [{ to: "esapament", kind: "fluid", text: "Primește gazele prin linia de evacuare." }],
+  },
   limitator_presiune: {
     access: below("De dedesubt, în spate.", { p: 125, fig: "9.8" }),
     links: [
-      { to: "pompa_frana", kind: "fluid", text: "Pe circuitul spate, după pompa centrală." },
+      { to: "conducte_frana", kind: "fluid", text: "Pe conducta spre roțile din spate, după pompa centrală." },
       { to: "cilindru_roata_ss", kind: "fluid", text: "Trimite lichid la cilindrii roților din spate." },
       { to: "punte_spate", kind: "mecanic", text: "Tija lui urmărește încărcarea punții spate." },
     ],
@@ -524,7 +629,7 @@ export const CHASSIS_WORKSHOP: Record<string, Workshop> = {
   bielete_directie: {
     access: below("De dedesubt; rotulele se înlocuiesc, nu se repară.", { p: 118 }),
     links: [{ to: "caseta_directie", kind: "mecanic", text: "Pornesc de la cremalieră." }, ...ALL_WHEELS],
-    checks: [STEER_15000],
+    checks: [STEER_15000, GEOMETRY],
   },
   coloana_directie: {
     access: {

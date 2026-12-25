@@ -57,7 +57,7 @@ export interface Symptom {
 const pair = (b: string, axle: "f" | "s") => [`${b}_${axle}s`, `${b}_${axle}d`];
 
 /** Ids of parts v0.3 still has to model; a unit test checks the rest exist. */
-export const PLANNED = ["frana_mana", "conducte_frana", "esapament"] as const;
+export const PLANNED: readonly string[] = [];
 
 const WHEELS = ["roata_fs", "roata_fd", "roata_ss", "roata_sd"];
 const FRONT_WHEELS = ["roata_fs", "roata_fd"];

@@ -728,7 +728,7 @@ export const ENGINE_WORKSHOP: Record<string, Workshop> = {
     links: [
       { to: "chiulasa", kind: "fixare", text: "Prinsă pe partea dreaptă a chiulasei, cu garnituri din azbest." },
       { to: "carburator", kind: "fixare", text: "Carburatorul stă pe flanșa admisiei." },
-      { to: "toba_finala", kind: "fluid", text: "Gazele arse merg spre linia de evacuare." },
+      { to: "esapament", kind: "fluid", text: "Gazele arse merg pe linia de evacuare." },
     ],
     checks: [
       {

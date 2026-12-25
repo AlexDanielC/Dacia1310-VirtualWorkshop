@@ -1,4 +1,4 @@
-"""Under the car: front and rear suspension, wheel brakes, drive shafts and steering.
+"""Under the car: suspension, wheel brakes, drive shafts, steering, handbrake, brake lines, exhaust.
 
 Sources (manual "Autoturismul Dacia 1300", 1975; see reference/local/manual-index.md):
   - front: independent wheels, lower arm on axle 17 through two flexblocs with ball joint 15 to the
@@ -15,6 +15,9 @@ Sources (manual "Autoturismul Dacia 1300", 1975; see reference/local/manual-inde
   - steering: rack and pinion in a die-cast aluminium box on the front crossmember, boots at both
     ends, pressed-steel tie rods with sealed ball joints to the stub axles, column, cardan coupling,
     intermediate shaft and elastic flange to the pinion (pp. 118–120, figs. 8.1–8.2)
+  - handbrake: lever on the floor (from 1972, p. 154), main cable 12 and secondary cable 13 to the
+    rear drums; rigid lines 4 and hoses 5, limiter 10 near the right longeron, union 11 (fig. 9.1)
+  - exhaust: no chapter in the manual; the line is schematic (status `didactic`)
 Positions are scaled from the cross-sections (fig. 10.1 a and 10.7 a; the 155-13 tyre gives the
 scale) and are approximate. Shapes are simplified: status `didactic` in the catalogue.
 
@@ -40,6 +43,8 @@ ZW = P.WHEEL_Z
 HALF_T = P.TRACK_F / 2
 
 SIDES = ((1, "l"), (-1, "r"))
+LIMITER = (XR + 0.20, -0.42, 0.255)
+UNION_R = (XR - 0.04, -0.30, ZW + 0.01)  # three-way union on the axle (11)
 
 
 def rod(name, a, b, r, mat, seg=10):
@@ -243,9 +248,11 @@ def build_rear(M):
     for s, k in SIDES:
         rod(f"susp_stab_r_link_{k}", (xb, s * 0.49, 0.26), (XR + 0.02, s * 0.50, ZW - 0.02), 0.006, M["dark"])
 
-    # brake pressure limiter (14) under the floor, worked by rod (15) from the axle
-    box("brake_limiter", (XR + 0.26, -0.18, 0.255), (0.06, 0.05, 0.04), M["alu"], 0.006)
-    rod("brake_limiter_rod", (XR + 0.23, -0.18, 0.24), (XR + 0.02, -0.12, ZW + 0.03), 0.004, M["dark"])
+    # brake pressure limiter (10) on the right longeron ahead of the axle, rod (15) from the axle
+    # (fig. 9.1; fig. 10.7 c)
+    box("brake_limiter", LIMITER, (0.06, 0.05, 0.04), M["alu"], 0.006)
+    rod("brake_limiter_rod", (LIMITER[0] - 0.02, LIMITER[1] + 0.02, 0.24), (XR + 0.02, -0.36, ZW + 0.03), 0.004,
+        M["dark"])
 
 
 # ---------------------------------------------------------------- steering
@@ -277,8 +284,78 @@ def build_steering(M):
     rod("steer_column_shaft_lower", mid, top_pinion, 0.010, M["dark"])
 
 
+# ---------------------------------------------------------------- handbrake, brake lines, exhaust
+
+
+def build_handbrake(M):
+    """Lever on the floor between the front seats (p. 154: on the floor from 1972), main cable (12)
+    back to the compensator, secondary cable (13) to the levers in both rear drums (fig. 9.1)."""
+    box("hbrake_lever_base", (0.16, 0.0, 0.355), (0.12, 0.05, 0.035), M["dark"], 0.008)
+    rod("hbrake_lever", (0.20, 0.0, 0.365), (0.00, 0.0, 0.45), 0.011, M["dark"])
+    rod("hbrake_lever_grip", (0.06, 0.0, 0.425), (-0.02, 0.0, 0.458), 0.016, M["plastic"])
+    comp = (XR + 0.45, 0.10, 0.235)
+    tube("hbrake_cable_main", [(0.20, 0.0, 0.34), (0.18, 0.01, 0.26), (-0.20, 0.04, 0.245), comp], 0.0035,
+         M["dark"])
+    box("hbrake_compensator", comp, (0.05, 0.04, 0.02), M["iron"], 0.004)
+    for s, k in SIDES:
+        tube(f"hbrake_cable_{k}", [comp, (XR + 0.25, s * 0.38, 0.24), (XR + 0.06, s * 0.56, ZW - 0.035),
+                                   (XR + 0.02, s * 0.60, ZW - 0.04)], 0.0035, M["dark"])
+
+
+def build_brake_lines(M):
+    """Rigid steel lines along the floor and rubber hoses to the wheels (fig. 9.1). Routes are
+    schematic: the manual gives the scheme, not the exact path."""
+    r, rh = 0.0025, 0.005
+    m0 = (0.95, 0.36, 0.69)  # outlet under the master cylinder
+    drop = (0.955, 0.38, 0.33)
+    tube("bline_master_drop", [m0, (0.955, 0.37, 0.55), drop], r, M["iron"])
+    # front left: short rigid line and hose to the caliper
+    a = math.radians(40)
+    for s, k in SIDES:
+        cal = (XF - 0.105 * math.sin(a) - 0.02, s * (HALF_T - 0.045), ZW + 0.105 * math.cos(a) - 0.01)
+        start = (1.10, s * 0.45, 0.36)
+        if s > 0:
+            tube("bline_front_l", [drop, (1.03, 0.43, 0.34), start], r, M["iron"])
+        else:
+            tube("bline_front_r", [drop, (0.96, 0.0, 0.32), (0.97, -0.40, 0.33), start], r, M["iron"])
+        tube(f"bline_hose_f{k}", [start, (1.14, s * 0.55, 0.42), cal], rh, M["rubber"])
+    # rear: along the left longeron under the floor, across to the limiter, hose to the axle union
+    tube("bline_rear", [drop, (0.93, 0.44, 0.25), (0.40, 0.45, 0.25), (-0.60, 0.45, 0.25),
+                        (XR + 0.30, 0.30, 0.25), (XR + 0.30, -0.30, 0.25), (LIMITER[0] + 0.03, LIMITER[1], 0.245)],
+         r, M["iron"])
+    tube("bline_hose_axle", [(LIMITER[0] - 0.03, LIMITER[1], 0.245), (XR + 0.08, -0.36, 0.27), UNION_R], rh,
+         M["rubber"])
+    box("bline_union", UNION_R, (0.025, 0.03, 0.02), M["iron"], 0.003)
+    for s, k in SIDES:
+        tube(f"bline_axle_{k}", [UNION_R, (XR - 0.04, s * 0.30, ZW + 0.01),
+                                 (XR - 0.04, s * 0.56, ZW + 0.02), (XR - 0.01, s * 0.59, ZW + 0.072)], r, M["iron"])
+
+
+def build_exhaust(M):
+    """Schematic exhaust line from the manifold downpipe to the tailpipe: intermediate pipe,
+    middle silencer, pipe under the rear axle, rear silencer. The manual has no exhaust chapter."""
+    r = 0.021
+    start = (0.90, -0.215, 0.185)  # end of the manifold downpipe (engine.py)
+    mid0, mid1 = -0.10, -0.55
+    tube("exh_pipe_front", [start, (0.55, -0.13, 0.19), (0.10, -0.08, 0.20), (mid0 + 0.02, -0.08, 0.20)], r,
+         M["dark"])
+    cyl("exh_silencer_mid", ((mid0 + mid1) / 2, -0.08, 0.20), "X", 0.058, mid0 - mid1, M["dark"], seg=32)
+    xs = -1.72
+    tube("exh_pipe_rear", [(mid1 - 0.02, -0.08, 0.20), (-0.80, -0.02, 0.20), (-1.05, 0.06, 0.20),
+                           (XR, 0.12, 0.20), (-1.50, 0.12, 0.215), (xs + 0.06, 0.10, 0.22)], r, M["dark"])
+    for x, y in ((0.30, -0.11), (-0.80, -0.02), (-1.50, 0.12)):
+        box(f"exh_hanger_{int(x * 100)}", (x, y, 0.245), (0.02, 0.02, 0.05), M["rubber"], 0.004)
+    # rear silencer across the car, its outlet to the tailpipe on the left (details.py)
+    cyl("exhaust_silencer_rear", (xs, 0.27, 0.225), "Y", 0.065, 0.40, M["dark"], seg=32)
+    tube("exhaust_silencer_outlet", [(xs, 0.47, 0.225), (-1.86, 0.52, 0.255), (-1.975, 0.52, 0.27)], 0.0195,
+         M["dark"])
+
+
 def build_chassis():
     M = chassis_mats()
     build_front(M)
     build_rear(M)
     build_steering(M)
+    build_handbrake(M)
+    build_brake_lines(M)
+    build_exhaust(M)
