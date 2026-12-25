@@ -4,7 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
-## [0.1.0] — în testare
+## [0.1.0] — 2026-12-25
 
 Prima versiune a proiectului refăcut de la zero.
 

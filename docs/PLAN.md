@@ -5,7 +5,7 @@ La fiecare versiune se fac capturile standard în `docs/captures/v<versiune>/`.
 
 | Versiune | Obiectiv | Stare |
 |---|---|---|
-| **v0.1** | Caroserie: proporții documentate și forma reconstituită din fotografii calibrate. Panouri, rosturi, geamuri, detalii exterioare. Cameră, interfață, căutare, fișe, moduri Realist/Tehnic, trei medii, deschideri, X-Ray, comparație foto, exe portabil | în testare |
+| **v0.1** | Caroserie: proporții documentate și forma reconstituită din fotografii calibrate. Panouri, rosturi, geamuri, detalii exterioare. Cameră, interfață, căutare, fișe, moduri Realist/Tehnic, trei medii, deschideri, X-Ray, comparație foto, exe portabil | lansat (2026-12-25) |
 | v0.2 | Rafinare vizuală (fața, garniturile, oglinzile, texturi). Portiere cu panou interior și geamuri mobile. Habitaclul documentat: bord, volan cu patru spițe, scaune, comenzi | planificat |
 | v0.3 | Structura caroseriei: podea, praguri, lonjeroane, traverse, montanți, ranforsări, pasaje de roți. Secționare | planificat |
 | v0.4 | Compartimentul motor și accesoriile: motor exterior, radiator, baterie, carburator, filtru de aer, delcou, alternator | planificat |
