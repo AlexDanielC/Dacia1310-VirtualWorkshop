@@ -7,6 +7,7 @@
  * Keys are part ids from catalog.ts; a unit test checks that they and every link target exist.
  */
 import type { Status } from "./catalog";
+import { CHASSIS_WORKSHOP } from "./chassis";
 import { ENGINE_WORKSHOP } from "./engine";
 
 /** A citation in the manual: book page, optional figure or table. */
@@ -507,7 +508,7 @@ export const WORKSHOP: Record<string, Workshop> = {
   },
 };
 
-Object.assign(WORKSHOP, ENGINE_WORKSHOP);
+Object.assign(WORKSHOP, ENGINE_WORKSHOP, CHASSIS_WORKSHOP);
 
 export function workshopOf(id: string): Workshop | undefined {
   return WORKSHOP[id];

@@ -345,8 +345,8 @@ def build_ignition(M):
                                (xd + (xi - xd) * 0.5, 0.16, ZH + 0.05), (xi, 0.142, ZD + 0.06)],
              0.0035, M["rubber"])
     # ignition coil on the left inner wing (position not documented) and its HT lead
-    cyl("ign_coil", (1.33, 0.48, 0.62), "Z", 0.03, 0.12, M["dark"])
-    tube("ign_lead_coil", [(1.33, 0.48, 0.69), (1.38, 0.33, 0.72), (xd, yd, ZD + 0.10)], 0.0035, M["rubber"])
+    cyl("ign_coil", (1.39, 0.48, 0.62), "Z", 0.03, 0.12, M["dark"])
+    tube("ign_lead_coil", [(1.39, 0.48, 0.69), (1.38, 0.33, 0.72), (xd, yd, ZD + 0.10)], 0.0035, M["rubber"])
 
 
 def build_electrics(M):

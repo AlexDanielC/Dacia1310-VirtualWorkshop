@@ -109,6 +109,17 @@ test("search shows a part under the hood in X-ray with its access open", async (
   await expect(page.locator('[data-act="xray"]')).not.toHaveClass(/on/);
 });
 
+test("search shows a part under the car from below, without opening the hood", async ({ page }) => {
+  await page.evaluate(() => window.__workshop!.select("brat_inf_fs"));
+  await expect(page.locator("#info h3")).toHaveText("Braț inferior față stânga");
+  await expect(page.locator('[data-act="xray"]')).toHaveClass(/on/);
+  await expect(page.locator('#info details[data-section="acces"]')).toHaveAttribute("open", "");
+  const hoodOpen = await page.evaluate(() =>
+    (window.__workshop!.app as { car: { isOpen(id: string): boolean } }).car.isOpen("capota"),
+  );
+  expect(hoodOpen).toBe(false);
+});
+
 test("the maintenance filter lists only parts with intervals and opens their checks", async ({ page }) => {
   await page.keyboard.press("m");
   await expect(page.locator("#btn-maint")).toHaveAttribute("aria-pressed", "true");

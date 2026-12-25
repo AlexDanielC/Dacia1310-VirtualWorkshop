@@ -8,6 +8,7 @@
  *  neverificat  needs further documentation
  */
 
+import { CHASSIS_PARTS } from "./chassis";
 import { ENGINE_PARTS } from "./engine";
 
 export type Status = "documentat" | "reconstituit" | "didactic" | "neverificat";
@@ -59,9 +60,14 @@ export type CategoryId =
   | "iluminare"
   | "fata_spate"
   | "roti"
+  | "suspensie"
+  | "directie"
   | "habitaclu";
 
-/** Groups that sit under the hood: search opens the hood and switches X-ray on for them. */
+/**
+ * Groups hidden under the hood or under the car: search switches X-ray on for them and looks
+ * from where the job is done (the hood opens when that is from above).
+ */
 export const UNDER_HOOD: ReadonlySet<CategoryId> = new Set<CategoryId>([
   "motor",
   "racire",
@@ -69,6 +75,8 @@ export const UNDER_HOOD: ReadonlySet<CategoryId> = new Set<CategoryId>([
   "aprindere",
   "transmisie",
   "frane",
+  "suspensie",
+  "directie",
 ]);
 
 export function isUnderHood(p: Part) {
@@ -88,6 +96,8 @@ export const CATEGORIES: { id: CategoryId; name: string }[] = [
   { id: "iluminare", name: "Iluminare și semnalizare" },
   { id: "fata_spate", name: "Bare, grilă, numere" },
   { id: "roti", name: "Roți" },
+  { id: "suspensie", name: "Punți și suspensie" },
+  { id: "directie", name: "Direcție" },
   { id: "habitaclu", name: "Habitaclu (provizoriu)" },
 ];
 
@@ -555,6 +565,7 @@ export const PARTS: Part[] = [
     location: "Habitaclu, jos.",
   },
   ...ENGINE_PARTS,
+  ...CHASSIS_PARTS,
 ];
 
 export const PART_BY_ID = new Map(PARTS.map((p) => [p.id, p]));

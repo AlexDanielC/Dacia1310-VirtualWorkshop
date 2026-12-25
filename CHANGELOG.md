@@ -9,6 +9,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
   numele ei lângă cursor; la clic, deasupra piesei apar acțiunile ei (Deschide / Închide,
   Coboară / Ridică geamul, Centrează, Izolează, Ascunde). Dublu clic pe o ușă, capotă,
   portbagaj sau geam o deschide sau o închide.
+- Sub mașină (didactic, poziții scalate din fig. 10.1 și 10.7 ale manualului): suspensia față
+  cu brațe, tiranți, arcuri, amortizoare, fuzete și bară stabilizatoare; discuri și etriere;
+  axe planetare; puntea spate rigidă cu brațe, arcuri, amortizoare, bară stabilizatoare,
+  tamburi, cilindri de roată și limitator de presiune; caseta de direcție, bieletele și coloana
+  volanului. Fiecare piesă are card cu acces, legături și verificări din manual (pp. 118–140).
+  Căutarea le arată de dedesubt, în raze X, fără să deschidă capota.
 - „Izolează” apăsat a doua oară devine „Arată tot” și readuce toate piesele. După „Ascunde”,
   butonul „Arată tot” din panoul lateral pulsează discret ca să se vadă unde este.
 

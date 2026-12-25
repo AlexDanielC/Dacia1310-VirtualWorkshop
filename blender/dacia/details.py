@@ -650,3 +650,6 @@ def build_details():
     from .engine import build_engine_bay
 
     build_engine_bay()
+    from .chassis import build_chassis
+
+    build_chassis()
