@@ -194,7 +194,8 @@ Mai multe detalii sunt în [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) și
 - Mai departe: grafică de detaliu pentru piesele modelate acum didactic și finalizarea mediului
   de atelier.
 
-Istoricul complet al versiunilor este în [CHANGELOG.md](CHANGELOG.md).
+Planul complet este în [docs/PLAN.md](docs/PLAN.md), iar istoricul versiunilor în
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Licențe
 
