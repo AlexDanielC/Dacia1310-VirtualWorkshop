@@ -4,8 +4,9 @@ const MOUSE: [string, string][] = [
   ["Glisare stânga", "Rotire în jurul mașinii"],
   ["Rotiță", "Apropiere / depărtare"],
   ["Buton central / dreapta", "Panoramare"],
-  ["Click", "Selectează piesa"],
-  ["Dublu click", "Centrează pe piesă"],
+  ["Mouse peste piesă", "Numele ei și ce face dublu clicul"],
+  ["Click", "Selectează piesa; deasupra ei apar acțiunile (Deschide, Centrează, Izolează, Ascunde). Izolează apăsat din nou readuce tot; ce ascunzi revine cu „Arată tot”"],
+  ["Dublu click", "Deschide / închide ușile, capota, portbagajul, geamurile; altfel centrează"],
 ];
 
 const KEYS: [string, string][] = [

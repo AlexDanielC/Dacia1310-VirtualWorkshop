@@ -11,7 +11,7 @@ import { saveCapture } from "./core/capture";
 import { CATEGORIES, PARTS, PART_BY_ID, isUnderHood, type Part } from "./data/catalog";
 import { linkedIds, maintenanceOf, workshopOf, type Approach } from "./data/workshop";
 import { Tree } from "./ui/Tree";
-import { InfoCard, type SectionId } from "./ui/InfoCard";
+import { InfoCard, actionLabel, type SectionId } from "./ui/InfoCard";
 import { initHelp, toggleHelp } from "./ui/help";
 import { $, $$, h, toast } from "./ui/dom";
 import { VERSION } from "./version";
@@ -35,6 +35,8 @@ export interface WorkshopApi {
   setEnv(id: EnvId): Promise<void>;
   setXray(on: boolean): void;
   maintenance(on: boolean): void;
+  /** page coordinates of a part's centre (for tests that click in the scene) */
+  screenOf(id: string): { x: number; y: number };
   setLights(on: boolean): void;
   search(q: string): void;
   idle(): Promise<void>;
@@ -79,8 +81,9 @@ class App {
     });
     this.info = new InfoCard({
       focus: (id) => this.focus(id),
-      hide: (id) => this.setVisible([id], false),
+      hide: (id) => this.hide(id),
       isolate: (id) => this.isolate(id),
+      isIsolated: (id) => this.isIsolated(id),
       toggleOpen: (id) => this.toggleOpen(id),
       isOpenable: (id) => this.car.isOpenable(id),
       isOpen: (id) => this.car.isOpen(id),
@@ -111,8 +114,7 @@ class App {
     const part = id ? PART_BY_ID.get(id) : undefined;
     if (part) this.info.show(part, this.maint ? "verificari" : reveal);
     else this.info.hide();
-    this.tag.element.textContent = part?.name ?? "";
-    this.placeTag();
+    this.renderTag();
     $("#crumbs").textContent = part ? `Model 3D / ${this.catName(part)} / ${part.name}` : "Model 3D / Reconstituire";
     if (this.car.xray) this.car.setXray(true, this.xrayKeep());
     this.viewer.invalidate();
@@ -148,6 +150,43 @@ class App {
     btn.setAttribute("aria-pressed", String(on));
     this.showLinks(this.selected);
     if (this.selected && this.info.current) this.info.show(this.info.current, on ? "verificari" : undefined);
+  }
+
+  /**
+   * The tag above the selected part: its name and the actions for it, right in
+   * the scene, so nothing has to be looked for in the sidebar.
+   */
+  private renderTag() {
+    const id = this.selected;
+    const part = id ? PART_BY_ID.get(id) : undefined;
+    const el = this.tag.element;
+    if (!id || !part) {
+      el.replaceChildren();
+      this.placeTag();
+      return;
+    }
+    const act = (label: string, title: string, run: () => void, primary = false) => {
+      const b = h("button", { className: primary ? "primary" : "", textContent: label, title });
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        run();
+      });
+      return b;
+    };
+    const actions = h("span", { className: "acts" });
+    if (this.car.isOpenable(id))
+      actions.append(
+        act(actionLabel(part, this.car.isOpen(id)), "Tasta E sau dublu-clic pe piesă", () => this.toggleOpen(id), true),
+      );
+    actions.append(
+      act("Centrează", "Tasta F", () => this.focus(id)),
+      this.isIsolated(id)
+        ? act("Arată tot", "Readuce toate piesele", () => this.isolate(id))
+        : act("Izolează", "Doar piesa aceasta rămâne vizibilă; încă un clic readuce tot", () => this.isolate(id)),
+      act("Ascunde", "Tasta H; „Arată tot” din panoul lateral o readuce", () => this.hide(id)),
+    );
+    el.replaceChildren(h("span", { className: "name", textContent: part.name }), actions);
+    this.placeTag();
   }
 
   /** Keep the name tag on top of the selected part (it follows opening panels). */
@@ -270,7 +309,10 @@ class App {
       }
       return null;
     };
-    canvas.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener("pointerdown", (e) => {
+      down = { x: e.clientX, y: e.clientY };
+      this.hover(null);
+    });
     canvas.addEventListener("pointerup", (e) => {
       if (!down || e.button !== 0) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -278,13 +320,62 @@ class App {
       if (moved > 4) return;
       this.select(pick(e));
     });
+    // double-click opens what opens (doors, hood, boot, windows); anything else is framed
     canvas.addEventListener("dblclick", (e) => {
       const id = pick(e);
-      if (id) {
+      if (id && this.car.isOpenable(id)) {
+        this.select(id);
+        this.toggleOpen(id);
+      } else if (id) {
         this.select(id);
         this.focus(id);
       } else this.focus(null);
     });
+
+    // hover: outline and name next to the cursor, one raycast per frame at most
+    let pending: PointerEvent | null = null;
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.buttons || e.pointerType === "touch") return;
+      if (!pending)
+        requestAnimationFrame(() => {
+          const ev = pending!;
+          pending = null;
+          this.hover(pick(ev), ev.clientX, ev.clientY);
+        });
+      pending = e;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      pending = null;
+      this.hover(null);
+    });
+  }
+
+  private hovered: string | null = null;
+  private tip = h("div", { className: "hover-tip", hidden: true });
+
+  /** Outline the part under the mouse and show its name and what a double-click does. */
+  private hover(id: string | null, x = 0, y = 0) {
+    const canvas = this.viewer.renderer.domElement;
+    if (!this.tip.isConnected) canvas.parentElement!.append(this.tip);
+    const part = id ? PART_BY_ID.get(id) : undefined;
+    if (part && id) {
+      const r = canvas.parentElement!.getBoundingClientRect();
+      this.tip.style.transform = `translate(${x - r.left + 14}px, ${y - r.top + 16}px)`;
+    }
+    if (id === this.hovered) return;
+    this.hovered = id;
+    canvas.style.cursor = id ? "pointer" : "";
+    this.tip.hidden = !part;
+    if (part && id) {
+      const hint = this.car.isOpenable(id)
+        ? `dublu-clic: ${actionLabel(part, this.car.isOpen(id)).toLowerCase()}`
+        : "clic: detalii";
+      this.tip.replaceChildren(part.name, h("small", { textContent: hint }));
+    }
+    const o = this.viewer.hoverOutline;
+    o.selectedObjects = id && id !== this.selected ? this.car.meshesOf(id).filter((m) => m.visible) : [];
+    o.enabled = o.selectedObjects.length > 0;
+    this.viewer.invalidate();
   }
 
   // ------------------------------------------------------------------ actions
@@ -319,31 +410,71 @@ class App {
 
   private afterVisibility() {
     this.tree.setVisibility((id) => this.car.isVisible(id));
+    if (!this.car.hiddenParts().length) {
+      $("#btn-show-all").classList.remove("nudge");
+      if (this.isolated) {
+        this.isolated = null; // undone: the buttons read "Izolează" again
+        this.renderTag();
+        this.info.refresh();
+      }
+    }
     this.placeTag();
     if (this.selected) this.viewer.outline.selectedObjects = this.car.meshesOf(this.selected).filter((m) => m.visible);
     this.showLinks(this.selected);
     this.viewer.invalidate(true);
   }
 
+  /** Second press on the same part brings everything back. */
   isolate(id: string) {
+    if (this.isIsolated(id)) {
+      this.showAll();
+      toast("Toate piesele sunt din nou vizibile");
+      return;
+    }
     const keep = new Set(this.car.withNested(id));
     const others = [...this.car.parts.keys()].filter((p) => !keep.has(p) && this.car.isVisible(p));
     this.setVisible(others, false);
     for (const k of keep) this.car.setVisible(k, true);
     this.afterVisibility();
-    toast("Piesă izolată — Ctrl+Z sau „Arată tot” pentru revenire");
+    this.isolated = id;
+    this.renderTag();
+    this.info.refresh();
+    toast("Piesă izolată — apasă încă o dată „Arată tot” pentru revenire");
+  }
+
+  private isolated: string | null = null;
+
+  /** The part was isolated and the rest is still hidden (undo or "Arată tot" end it). */
+  isIsolated(id: string) {
+    return this.isolated === id && this.car.hiddenParts().length > 0;
+  }
+
+  hide(id: string) {
+    this.setVisible([id], false);
+    toast("Piesă ascunsă — butonul „Arată tot” din panoul lateral o readuce");
+    const btn = $("#btn-show-all");
+    btn.classList.remove("nudge");
+    void btn.offsetWidth; // restart the animation
+    btn.classList.add("nudge");
   }
 
   showAll() {
+    this.isolated = null;
+    $("#btn-show-all").classList.remove("nudge");
     const hidden = this.car.hiddenParts();
     if (hidden.length) this.setVisible(hidden, true);
+    this.renderTag();
+    this.info.refresh();
   }
 
   private runHinges() {
     this.viewer.animate((dt) => {
       const moving = this.car.step(dt);
       this.placeTag();
-      if (!moving) this.info.refresh();
+      if (!moving) {
+        this.info.refresh();
+        this.renderTag();
+      }
       return moving;
     });
   }
@@ -672,7 +803,7 @@ class App {
         case "o":
           return this.openAll();
         case "h":
-          if (this.selected) this.setVisible([this.selected], false);
+          if (this.selected) this.hide(this.selected);
           return;
         case "x":
           return this.setXray(!this.car.xray);
@@ -723,6 +854,11 @@ window.__workshop = {
   setEnv: (id) => app.setEnv(id),
   setXray: (on) => app.setXray(on),
   maintenance: (on) => app.setMaintenance(on),
+  screenOf: (id) => {
+    const p = app.car.partBox(id).getCenter(new THREE.Vector3()).project(app.viewer.camera);
+    const r = app.viewer.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+  },
   setLights: (on) => app.setLights(on),
   search: (q) => {
     const input = $<HTMLInputElement>("#search");

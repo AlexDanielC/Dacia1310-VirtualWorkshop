@@ -445,6 +445,25 @@ kbd {
   color: var(--ink);
 }
 
+/* after "Ascunde": a soft pulse shows where "Arată tot" is */
+.link-btn.nudge {
+  color: var(--ink);
+  background: rgba(242, 157, 56, 0.1);
+  animation: nudge 1.4s ease-in-out 3;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 157, 56, 0);
+    background: transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(242, 157, 56, 0.35);
+    background: rgba(242, 157, 56, 0.12);
+  }
+}
+
 /* ---------- stage ---------- */
 .stage {
   grid-area: stage;
@@ -1096,20 +1115,62 @@ kbd {
   margin-left: 6px;
 }
 
-/* name of the selected part, above it in the scene */
+/* the selected part's name and actions, above it in the scene */
 .part-tag {
   position: relative;
   margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-din);
   font-size: 13px;
-  font-weight: 600;
-  background: rgba(19, 32, 46, 0.9);
+  background: rgba(19, 32, 46, 0.92);
   color: #fff;
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 8px;
   border-bottom: 2px solid #f29d38;
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.part-tag:empty {
+  display: none;
+}
+
+.part-tag .name {
+  font-weight: 600;
+}
+
+.part-tag .acts {
+  display: flex;
+  gap: 3px;
+}
+
+.part-tag button {
+  font: inherit;
+  font-size: 12px;
+  color: #dfe7ef;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 5px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.part-tag button:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.part-tag button.primary {
+  background: #f29d38;
+  color: #1b1206;
+  font-weight: 600;
+}
+
+.part-tag button.primary:hover {
+  background: #ffb45a;
 }
 
 .part-tag::after {
@@ -1121,6 +1182,27 @@ kbd {
   height: 7px;
   margin-left: -1px;
   background: #f29d38;
+}
+
+/* name of the part under the mouse */
+.hover-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(19, 32, 46, 0.85);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.hover-tip small {
+  display: block;
+  color: #f2c48a;
+  font-size: 11px;
 }
 
 .labels-layer {

@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+### Adăugat
+- Interacțiune direct în scenă: cu mouse-ul peste o piesă, aceasta se conturează și apare
+  numele ei lângă cursor; la clic, deasupra piesei apar acțiunile ei (Deschide / Închide,
+  Coboară / Ridică geamul, Centrează, Izolează, Ascunde). Dublu clic pe o ușă, capotă,
+  portbagaj sau geam o deschide sau o închide.
+- „Izolează” apăsat a doua oară devine „Arată tot” și readuce toate piesele. După „Ascunde”,
+  butonul „Arată tot” din panoul lateral pulsează discret ca să se vadă unde este.
+
 ## [0.2.0] — 2026-12-26
 
 ### Adăugat

@@ -42,8 +42,8 @@ test("opening, hiding and undo", async ({ page }) => {
 test("a window winds down from its card and hides with its door", async ({ page }) => {
   await page.evaluate(() => window.__workshop!.select("geam_fs"));
   await expect(page.locator("#info h3")).toHaveText("Geam portieră față stânga");
-  await page.getByRole("button", { name: "Coboară geamul" }).click();
-  await expect(page.getByRole("button", { name: "Ridică geamul" })).toBeVisible();
+  await page.locator("#info").getByRole("button", { name: "Coboară geamul" }).click();
+  await expect(page.locator("#info").getByRole("button", { name: "Ridică geamul" })).toBeVisible();
   await page.evaluate(() => window.__workshop!.select("portiera_fs"));
   await page.keyboard.press("h");
   await expect(page.locator('#tree .row[data-id="geam_fs"]')).toHaveClass(/hidden-part/);
@@ -120,6 +120,41 @@ test("the maintenance filter lists only parts with intervals and opens their che
   await page.keyboard.press("m");
   await expect(page.locator('#tree .row[data-id="parbriz"]')).toBeVisible();
   await expect(page.locator('[data-act="xray"]')).not.toHaveClass(/on/);
+});
+
+test("a part opens from the tag above it and by double-click", async ({ page }) => {
+  const isOpen = (id: string) =>
+    page.evaluate((p) => (window.__workshop!.app as { car: { isOpen(id: string): boolean } }).car.isOpen(p), id);
+  await page.evaluate(() => window.__workshop!.select("portiera_fs"));
+  const open = page.locator(".part-tag button.primary");
+  await expect(open).toHaveText("Deschide");
+  await open.click();
+  await expect(open).toHaveText("Închide");
+  expect(await isOpen("portiera_fs")).toBe(true);
+  // double-click the boot lid where it is on screen
+  await page.evaluate(() => window.__workshop!.select(null));
+  await page.evaluate(() => window.__workshop!.view("rear"));
+  await page.evaluate(() => window.__workshop!.idle());
+  const at = await page.evaluate(() => window.__workshop!.screenOf("portbagaj"));
+  await page.mouse.dblclick(at.x, at.y);
+  await expect.poll(() => isOpen("portbagaj")).toBe(true);
+});
+
+test("isolate toggles back and hide points to Arată tot", async ({ page }) => {
+  const hidden = () =>
+    page.evaluate(() => (window.__workshop!.app as { car: { hiddenParts(): string[] } }).car.hiddenParts().length);
+  await page.evaluate(() => window.__workshop!.select("capota"));
+  const tag = page.locator(".part-tag");
+  await tag.getByRole("button", { name: "Izolează" }).click();
+  expect(await hidden()).toBeGreaterThan(0);
+  await tag.getByRole("button", { name: "Arată tot" }).click();
+  expect(await hidden()).toBe(0);
+  await expect(tag.getByRole("button", { name: "Izolează" })).toBeVisible();
+  await tag.getByRole("button", { name: "Ascunde" }).click();
+  await expect(page.locator("#btn-show-all")).toHaveClass(/nudge/);
+  await page.locator("#btn-show-all").click();
+  await expect(page.locator("#btn-show-all")).not.toHaveClass(/nudge/);
+  expect(await hidden()).toBe(0);
 });
 
 test("technical mode shows documented dimensions", async ({ page }) => {

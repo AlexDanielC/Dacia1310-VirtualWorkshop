@@ -33,6 +33,8 @@ export class Viewer {
   readonly outline: OutlinePass;
   /** parts linked to the selected one (blue) */
   readonly linkOutline: OutlinePass;
+  /** part under the mouse (thin, white); disabled while nothing is hovered */
+  readonly hoverOutline: OutlinePass;
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private dirty = true;
@@ -93,6 +95,14 @@ export class Viewer {
     this.linkOutline.visibleEdgeColor.set("#3d8fe0");
     this.linkOutline.hiddenEdgeColor.set("#25598c");
     this.composer.addPass(this.linkOutline);
+    this.hoverOutline = new OutlinePass(size, this.scene, this.camera);
+    this.hoverOutline.edgeStrength = 2.5;
+    this.hoverOutline.edgeGlow = 0;
+    this.hoverOutline.edgeThickness = 1;
+    this.hoverOutline.visibleEdgeColor.set("#ffffff");
+    this.hoverOutline.hiddenEdgeColor.set("#9aa3ad");
+    this.hoverOutline.enabled = false;
+    this.composer.addPass(this.hoverOutline);
     // bloom only matters for lit lamps; it is off otherwise so paint highlights stay crisp
     this.bloom = new UnrealBloomPass(size, 0, 0.35, 2.5);
     this.composer.addPass(this.bloom);

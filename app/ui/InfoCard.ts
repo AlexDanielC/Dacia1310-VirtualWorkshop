@@ -8,6 +8,8 @@ export interface InfoActions {
   focus(id: string): void;
   hide(id: string): void;
   isolate(id: string): void;
+  /** the part is isolated: the button then brings everything back */
+  isIsolated(id: string): boolean;
   toggleOpen(id: string): void;
   isOpenable(id: string): boolean;
   isOpen(id: string): boolean;
@@ -48,7 +50,7 @@ function ref(r?: ManualRef, status?: Status) {
   );
 }
 
-function actionLabel(p: Part, open: boolean) {
+export function actionLabel(p: Part, open: boolean) {
   if (p.winding) return open ? "Ridică geamul" : "Coboară geamul";
   return open ? "Închide" : "Deschide";
 }
@@ -114,7 +116,9 @@ export class InfoCard {
       { className: "actions" },
       btn("Centrează", () => a.focus(p.id), "F"),
       a.isOpenable(p.id) && btn(actionLabel(p, a.isOpen(p.id)), () => a.toggleOpen(p.id), "E"),
-      btn("Izolează", () => a.isolate(p.id), "Arată doar această piesă"),
+      a.isIsolated(p.id)
+        ? btn("Arată tot", () => a.isolate(p.id), "Readuce toate piesele")
+        : btn("Izolează", () => a.isolate(p.id), "Arată doar această piesă; încă un clic readuce tot"),
       btn("Ascunde", () => a.hide(p.id), "H"),
     );
 
