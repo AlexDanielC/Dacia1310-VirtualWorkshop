@@ -39,6 +39,14 @@
             <kbd>/</kbd>
           </label>
           <ul id="search-results" class="search-results" hidden></ul>
+          <button
+            id="btn-maint"
+            class="maint-toggle"
+            aria-pressed="false"
+            title="Arată doar piesele cu intervale de întreținere din manual (M)"
+          >
+            <span class="grow">Puncte de întreținere</span><small id="maint-count"></small>
+          </button>
         </div>
         <nav id="tree" class="tree" aria-label="Componente"></nav>
         <div class="sidebar-foot">
@@ -79,7 +87,9 @@
         </div>
 
         <div id="xray-slider" class="slider-card" hidden>
-          <label>Transparență <input id="xray-range" type="range" min="0.05" max="0.9" step="0.01" value="0.22" /></label>
+          <label
+            >Transparență <input id="xray-range" type="range" min="0.05" max="0.9" step="0.01" value="0.22"
+          /></label>
         </div>
         <div id="compare-card" class="slider-card compare-card" hidden>
           <label>Fotografie <input id="compare-range" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
@@ -100,7 +110,10 @@
 
         <section id="info" class="info" hidden aria-live="polite"></section>
         <div id="toast" class="toast" hidden></div>
-        <div id="loading" class="loading"><div class="bar"><span></span></div><p>Se încarcă modelul…</p></div>
+        <div id="loading" class="loading">
+          <div class="bar"><span></span></div>
+          <p>Se încarcă modelul…</p>
+        </div>
       </main>
 
       <footer class="statusbar">
@@ -114,7 +127,10 @@
 
     <dialog id="help" class="help">
       <form method="dialog">
-        <header><h2>Ghid rapid</h2><button class="icon-btn" aria-label="Închide">✕</button></header>
+        <header>
+          <h2>Ghid rapid</h2>
+          <button class="icon-btn" aria-label="Închide">✕</button>
+        </header>
         <div id="help-body"></div>
       </form>
     </dialog>

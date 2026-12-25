@@ -15,6 +15,8 @@ describe("searchParts", () => {
     expect(searchParts(PARTS, "capota")[0].part.id).toBe("capota");
     expect(searchParts(PARTS, "buson")[0].part.id).toBe("buson_rezervor");
     expect(searchParts(PARTS, "stergatoare")[0].part.id).toBe("stergatoare");
+    expect(searchParts(PARTS, "filtru ulei")[0].part.id).toBe("filtru_ulei");
+    expect(searchParts(PARTS, "carburator")[0].part.id).toBe("carburator");
   });
 
   it("requires every query word to match", () => {
@@ -25,6 +27,6 @@ describe("searchParts", () => {
 
   it("returns nothing for an empty query or an unknown part", () => {
     expect(searchParts(PARTS, "   ")).toEqual([]);
-    expect(searchParts(PARTS, "carburator")).toEqual([]);
+    expect(searchParts(PARTS, "turbocompresor")).toEqual([]);
   });
 });

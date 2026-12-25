@@ -15,6 +15,7 @@ const KEYS: [string, string][] = [
   ["O", "Deschide / închide tot"],
   ["H", "Ascunde selecția"],
   ["X", "Transparență X-Ray"],
+  ["M", "Puncte de întreținere"],
   ["L", "Lumini"],
   ["R", "Vedere implicită"],
   ["1 … 8", "Vederi: perspectivă, față, profil, spate, sus, dedesubt, habitaclu, motor"],

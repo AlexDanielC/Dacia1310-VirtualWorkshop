@@ -68,6 +68,27 @@ export class Tree {
     }
   }
 
+  /**
+   * Maintenance filter: only the given parts stay listed, each with a short
+   * interval badge and the full checks in its tooltip. null lists everything again.
+   */
+  setMaintenance(notes: Map<string, { badge: string; title: string }> | null) {
+    for (const [id, row] of this.rows) {
+      row.querySelector(".when")?.remove();
+      const n = notes?.get(id);
+      row.classList.toggle("filtered", !!notes && !n);
+      if (n) {
+        const when = h("small", { className: "when", textContent: n.badge, title: n.title });
+        row.insertBefore(when, row.querySelector(".eye"));
+      }
+    }
+    for (const { summary, ids } of this.groups.values()) {
+      const det = summary.parentElement as HTMLDetailsElement;
+      det.classList.toggle("filtered", !!notes && !ids.some((id) => notes.has(id)));
+      if (notes && !det.classList.contains("filtered")) det.open = true;
+    }
+  }
+
   setVisibility(isVisible: (id: string) => boolean) {
     for (const [id, row] of this.rows) {
       const v = isVisible(id);

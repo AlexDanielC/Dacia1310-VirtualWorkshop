@@ -17,7 +17,7 @@ from mathutils import Matrix, Vector
 
 from . import params as P
 from . import shell
-from .meshing import material, new_object
+from .meshing import material, mesh_from, new_object
 from .shapes import (extrude_outline, frame_to_surface, lathe_mesh, rounded_rect, sweep,
                      text_mesh, transform_mesh)
 
@@ -31,6 +31,7 @@ def mats():
         "chrome": material("chrome", (0.9, 0.9, 0.92, 1), metallic=1.0, roughness=0.06),
         "reflector": material("reflector", (0.95, 0.95, 0.95, 1), metallic=1.0, roughness=0.12),
         "lens_clear": material("lens_clear", (0.95, 0.97, 1.0, 0.3), roughness=0.03, alpha=0.3),
+        "lens_flute": material("lens_flute", (0.95, 0.97, 1.0, 0.15), roughness=0.05, alpha=0.15),
         "lens_amber": material("lens_amber", (1.0, 0.45, 0.02, 0.75), roughness=0.08, alpha=0.75),
         "lens_red": material("lens_red", (0.75, 0.02, 0.02, 0.8), roughness=0.08, alpha=0.8),
         "rubber": material("rubber_black", (0.015, 0.015, 0.015, 1), roughness=0.7),
@@ -169,10 +170,78 @@ def build_wheel(name: str, x: float, side: int, track: float, M):
 
 
 # ---------------------------------------------------------------- front end
+#
+# Layout measured on the near-orthographic front photo (Dacia_car.jpg, scaled by
+# the documented-by-solve headlamp spacing) and checked against the calibrated
+# TLX photo. All REC.
 
 HL_Z = 0.675  # headlamp centre height (camera solve: 0.68–0.69)
 HL_Y = (0.490, 0.655)  # inner / outer headlamp centres (front-photo measurement, perspective-corrected)
 HL_R = 0.073  # 146 mm lamps
+PANEL_Z0, PANEL_Z1 = 0.555, 0.775  # black headlamp / grille panel
+PANEL_HALF = 0.740  # the panel covers the flat part of the front face
+BUMPER_Z0, BUMPER_Z1 = 0.467, 0.555
+BUMPER_DEPTH = 0.058
+SPOILER_Z0 = 0.335  # lower edge of the front spoiler (REC)
+
+
+def solid(o):
+    """Make the normals of a closed mesh point outward (sweeps can come out inside-out)."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    if all(len(e.link_faces) == 2 for e in bm.edges):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def cut_lamp_holes(o, centres, r: float) -> None:
+    """Exact boolean: round openings through a closed panel, along X, at (y, z) centres."""
+    from .meshing import apply_modifiers
+
+    cutters = []
+    for y, z in centres:
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=r, radius2=r, depth=0.2)
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Y"))
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(P.X_FACE_F, y, z))
+        me = bpy.data.meshes.new("lamp_cutter")
+        bm.to_mesh(me)
+        bm.free()
+        c = bpy.data.objects.new("lamp_cutter", me)
+        bpy.context.scene.collection.objects.link(c)
+        cutters.append(c)
+        mod = o.modifiers.new("hole", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.solver = "EXACT"
+        mod.object = c
+    apply_modifiers(o)
+    for c in cutters:
+        bpy.data.objects.remove(c)
+
+
+def open_body_behind_lamps(centres, r: float) -> None:
+    """Remove the body's front-face skin inside the lamp bowls (it would hide the reflectors).
+
+    The cut edge is jagged at mesh resolution but sits outside the bowl and behind the
+    black panel, so it is never visible.
+    """
+    o = bpy.data.objects.get("front_panel")
+    if o is None:
+        print("WARN front_panel missing: lamp openings not cut")
+        return
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    doomed = []
+    for f in bm.faces:
+        for y, z in centres:
+            if all(v.co.x > P.X_FACE_F - 0.03 and math.hypot(v.co.y - y, v.co.z - z) < r for v in f.verts):
+                doomed.append(f)
+                break
+    bmesh.ops.delete(bm, geom=doomed, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 def facing_front(me, x, y, z):
@@ -186,58 +255,140 @@ def facing_rear(me, x, y, z):
     return transform_mesh(me, m)
 
 
+CHEEK_THICK = 0.011
+CHEEK_CHAMFER = 0.080  # rise of the cheek's lower edge at its outer end (REC, front photos)
+
+
+def cheek_mesh(xf: float, side: int):
+    """Wrap-around end of the headlamp panel: a closed loft whose section shrinks from below."""
+    r = P.END_RADIUS_F + 0.004
+    xc, yc = xf - P.END_RADIUS_F, side * 0.742
+    a0, a1 = math.radians(-8), math.radians(82)
+    z_top = PANEL_Z1 - 0.010
+    rings = []
+    for a in np.linspace(a0, a1, 18):
+        t = (a - a0) / (a1 - a0)
+        s = t * t * (3 - 2 * t)
+        z_bot = PANEL_Z0 + 0.010 + CHEEK_CHAMFER * s
+        nx, ny = math.cos(a), side * math.sin(a)
+        bx, by = xc + r * nx, yc + r * ny
+        th = CHEEK_THICK
+        prof = [(0.0, z_bot), (th - 0.003, z_bot), (th, z_bot + 0.004), (th, z_top - 0.004),
+                (th - 0.003, z_top), (0.0, z_top)]
+        rings.append([(bx + d * nx, by + d * ny, z) for d, z in prof])
+    m = len(rings[0])
+    verts = [v for ring in rings for v in ring]
+    faces = []
+    for i in range(len(rings) - 1):
+        for k in range(m):
+            k2 = (k + 1) % m
+            faces.append((i * m + k, i * m + k2, (i + 1) * m + k2, (i + 1) * m + k))
+    faces.append(tuple(range(m - 1, -1, -1)))
+    faces.append(tuple((len(rings) - 1) * m + k for k in range(m)))
+    return mesh_from("hl_cheek", verts, faces)
+
+
 def build_front(M):
     xf = P.X_FACE_F
-    panel = extrude_outline("hl_panel", rounded_rect(1.44, 0.19, 0.03), 0.018, bevel=0.004)
-    flat(obj("headlamp_panel", facing_front(panel, xf - 0.004, 0, 0.678), M["plastic"]))
+    zc = (PANEL_Z0 + PANEL_Z1) / 2
+    # black panel carrying the four lamps and the grille
+    panel = extrude_outline("hl_panel", rounded_rect(2 * PANEL_HALF, PANEL_Z1 - PANEL_Z0, 0.035), 0.016,
+                            bevel=0.005)
+    hp = obj("headlamp_panel", facing_front(panel, xf - 0.002, 0, zc), M["plastic"])
+    lamp_centres = [(side * yy, HL_Z) for side in (1, -1) for yy in HL_Y]
+    cut_lamp_holes(hp, lamp_centres, HL_R + 0.001)
+    flat(hp)
+    open_body_behind_lamps(lamp_centres, 0.080)
+    # The panel wraps around the rounded front corners toward the fenders; its lower edge
+    # rises along the wrap, giving the chamfered outer corner seen on the photos (REC).
+    for side in (1, -1):
+        cheek = cheek_mesh(xf, side)
+        solid(flat(obj(f"headlamp_panel_cheek_{'l' if side > 0 else 'r'}", cheek, M["plastic"])))
 
     for side in (1, -1):
         for k, yy in enumerate(HL_Y):
             nm = f"headlamp_{'l' if side > 0 else 'r'}{'i' if k == 0 else 'o'}"
-            bezel = lathe_mesh("bezel", [(HL_R - 0.002, 0.004), (HL_R + 0.004, 0.012), (HL_R + 0.012, 0.016),
-                                         (HL_R + 0.016, 0.012), (HL_R + 0.017, 0.0)], 64)
+            # Lathe faces point along (angle × profile direction): the profiles below run so the
+            # visible side faces forward (inside of the cup and bowl, front of bulb and lens).
+            # deep cup around each lamp, as on the photos
+            bezel = lathe_mesh("bezel", [(HL_R + 0.024, -0.002), (HL_R + 0.024, 0.006), (HL_R + 0.022, 0.017),
+                                         (HL_R + 0.016, 0.020), (HL_R + 0.010, 0.016), (HL_R + 0.002, 0.004),
+                                         (HL_R - 0.002, -0.010)], 64)
             obj(nm + "_bezel", facing_front(bezel, xf + 0.012, side * yy, HL_Z), M["plastic"])
-            refl = lathe_mesh("refl", [(0.012, -0.040), (0.03, -0.034), (0.05, -0.020), (0.068, -0.002),
-                                       (HL_R, 0.004)], 64)
+            refl = lathe_mesh("refl", [(HL_R, 0.002), (0.066, -0.008), (0.05, -0.026), (0.03, -0.040),
+                                       (0.012, -0.046)], 64)
             obj(nm + "_reflector", facing_front(refl, xf + 0.012, side * yy, HL_Z), M["reflector"])
-            bulb = lathe_mesh("bulb", [(0.0, -0.005), (0.006, -0.010), (0.009, -0.022), (0.006, -0.032)], 24)
+            bulb = lathe_mesh("bulb", [(0.008, -0.034), (0.013, -0.020), (0.010, -0.006), (0.0, -0.002)], 24)
             obj(nm + "_bulb", facing_front(bulb, xf + 0.012, side * yy, HL_Z), M["chrome"])
-            lens = lathe_mesh("lens", [(0.0, 0.024), (0.03, 0.022), (0.055, 0.016), (HL_R - 0.004, 0.008),
-                                       (HL_R, 0.004)], 64)
+            lens = lathe_mesh("lens", [(HL_R, 0.002), (HL_R - 0.004, 0.005), (0.055, 0.011), (0.03, 0.015),
+                                       (0.0, 0.016)], 64)
             obj(nm + "_lens", facing_front(lens, xf + 0.012, side * yy, HL_Z), M["lens_clear"])
+            # vertical flutes of the glass lens: thin ridges just behind the outer surface
+            for j in range(-7, 8):
+                yj = j * 0.0095
+                hh = math.sqrt(max(HL_R**2 - yj**2, 0.0)) - 0.006
+                if hh < 0.01:
+                    continue
+                rib = extrude_outline("flute", rounded_rect(0.0025, 2 * hh, 0.001, 2), 0.002)
+                obj(f"{nm}_flute{j + 7}", facing_front(rib, xf + 0.024, side * yy + yj, HL_Z), M["lens_flute"])
 
-    # grille: frame, five slats, dark backing, emblem
-    gw, gh = 0.74, 0.18
-    frame_outer = rounded_rect(gw, gh, 0.012)
-    fr = extrude_outline("grille_frame", frame_outer, 0.028, bevel=0.003)
-    flat(obj("grille_frame_back", facing_front(fr, xf + 0.004, 0, 0.678), M["grille_mesh"]))
-    border = sweep("grille_border", [(0.0, -0.007), (0.014, -0.006), (0.016, 0.0), (0.014, 0.006), (0.0, 0.007)],
-                   [(0.0, x, z) for x, z in rounded_rect(gw - 0.012, gh - 0.012, 0.01)], closed_path=True,
+    # grille: frame, dark backing, five thin horizontal slats (as on both front photos), emblem
+    gw, gh = 0.770, 0.200
+    gz = zc - 0.002
+    back = extrude_outline("grille_back", rounded_rect(gw - 0.01, gh - 0.01, 0.010), 0.030)
+    obj("grille_frame_back", facing_front(back, xf - 0.012, 0, gz), M["grille_mesh"])
+    border = sweep("grille_border", [(0.0, -0.011), (0.020, -0.010), (0.024, 0.0), (0.020, 0.010), (0.0, 0.011)],
+                   [(0.0, x, z) for x, z in rounded_rect(gw - 0.022, gh - 0.022, 0.012)], closed_path=True,
                    up=(1, 0, 0))
-    transform_mesh(border, Matrix.Translation((xf + 0.030, 0, 0.678)))
+    transform_mesh(border, Matrix.Translation((xf + 0.010, 0, gz)))
     flat(obj("grille_border", border, M["plastic"]))
-    for i in range(5):
-        zz = 0.678 - gh / 2 + 0.024 + i * (gh - 0.048) / 4
-        slat = extrude_outline("slat", rounded_rect(gw - 0.03, 0.016, 0.004), 0.02)
-        m = Matrix.Translation((xf + 0.022, 0, zz)) @ Matrix.Rotation(math.radians(-12), 4, "Y")
-        transform_mesh(slat, m @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
-        flat(obj(f"grille_slat{i}", slat, M["plastic"]))
-    build_emblem(M, xf + 0.046, 0.0, 0.712)
+    n_bars = 5
+    slot = (gh - 0.036) / (n_bars + 1)
+    for i in range(n_bars):
+        zz = gz - (gh - 0.036) / 2 + slot * (i + 1)
+        bar = extrude_outline("bar", rounded_rect(gw - 0.040, 0.017, 0.005), 0.026, bevel=0.003)
+        m = Matrix.Translation((xf - 0.004, 0, zz)) @ Matrix.Rotation(math.radians(-8), 4, "Y")
+        transform_mesh(bar, m @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+        flat(obj(f"grille_slat{i}", bar, M["plastic"]))
+    build_emblem(M, xf + 0.030, 0.0, gz + 0.012)
 
-    # front bumper (black plastic, ~1984+), wraps to the front wheel arches
     build_bumper(M, front=True)
-    # indicators set into the bumper: amber outer, clear inner
+    xb = P.X_FACE_F + 0.003 + BUMPER_DEPTH  # bumper face
+    zb = (BUMPER_Z0 + BUMPER_Z1) / 2
+    # indicators set into the bumper, chrome-edged: amber outer, clear (side light) inner
     for side in (1, -1):
-        for nm, y0, y1, mat in (("amber", 0.60, 0.70, "lens_amber"), ("clear", 0.50, 0.60, "lens_clear")):
-            lamp = extrude_outline("ind", rounded_rect(y1 - y0, 0.042, 0.006), 0.012, bevel=0.003)
-            obj(f"indicator_f{'l' if side > 0 else 'r'}_{nm}",
-                facing_front(lamp, P.X_BUMPER_F - 0.012, side * (y0 + y1) / 2, 0.503), M[mat])
+        s = "l" if side > 0 else "r"
+        frame = extrude_outline("ind_frame", rounded_rect(0.158, 0.050, 0.006), 0.008, bevel=0.002)
+        obj(f"indicator_f{s}_frame", facing_front(frame, xb - 0.004, side * 0.637, zb + 0.002), M["chrome"])
+        for nm, y0, y1, mat in (("amber", 0.616, 0.712, "lens_amber"), ("clear", 0.562, 0.614, "lens_clear")):
+            lamp = extrude_outline("ind", rounded_rect(y1 - y0 - 0.004, 0.040, 0.004), 0.012, bevel=0.002)
+            obj(f"indicator_f{s}_{nm}", facing_front(lamp, xb - 0.004, side * (y0 + y1) / 2, zb + 0.002), M[mat])
+            refl = extrude_outline("indr", rounded_rect(y1 - y0 - 0.010, 0.032, 0.003), 0.002)
+            obj(f"indicator_f{s}_{nm}_reflector", facing_front(refl, xb - 0.002, side * (y0 + y1) / 2, zb + 0.002),
+                M["reflector"])
+    # horizontal rubber guards, hanging below the bumper
     for side in (1, -1):
-        guard = extrude_outline("guard", rounded_rect(0.065, 0.125, 0.012), 0.035, bevel=0.006)
-        flat(obj(f"bumper_guard_f{'l' if side > 0 else 'r'}", facing_front(guard, P.X_BUMPER_F - 0.010,
-                                                                              side * 0.405, 0.492),
-                 M["plastic_matte"]))
-    build_plate(M, "plate_front", P.X_BUMPER_F + 0.004, 0.497, front=True)
+        guard = extrude_outline("guard", rounded_rect(0.180, 0.078, 0.016), 0.042, bevel=0.008)
+        solid(flat(obj(f"bumper_guard_f{'l' if side > 0 else 'r'}",
+                       facing_front(guard, xb - 0.014, side * 0.436, 0.476), M["plastic_matte"])))
+    # Black spoiler under the bumper, full width and wrapping round the corners to the wheel
+    # arches; round air holes in the middle and slits at the ends (TLX photo, REC).
+    path = [(x, y, 0.0) for x, y, _ in bumper_path(True, y_side=0.806, r=0.078)]
+    sp_sec = [(0.0, SPOILER_Z0), (-0.012, SPOILER_Z0), (-0.022, SPOILER_Z0 + 0.012), (-0.026, BUMPER_Z0 + 0.004),
+              (0.0, BUMPER_Z0 + 0.004)]
+    solid(flat(obj("bumper_front_spoiler", sweep("spoiler", sp_sec, path, up=(0, 0, 1), closed_profile=True),
+                   M["plastic_matte"])))
+    xs = P.X_FACE_F + 0.003 + 0.025  # spoiler front face
+    hole = [(0.013 * math.cos(a), 0.013 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
+    for j, yy in enumerate(np.linspace(-0.27, 0.27, 7)):
+        h = extrude_outline("shole", hole, 0.003)
+        obj(f"bumper_front_spoiler_hole{j}", facing_front(h, xs - 0.001, float(yy), 0.372), M["grille_mesh"])
+    for side in (1, -1):
+        for j in range(3):
+            sl = extrude_outline("sslot", rounded_rect(0.095, 0.010, 0.004), 0.003)
+            obj(f"bumper_front_spoiler_slot{'l' if side > 0 else 'r'}{j}",
+                facing_front(sl, xs - 0.001, side * 0.575, 0.430 - j * 0.020), M["grille_mesh"])
+    build_plate(M, "plate_front", xb + 0.008, 0.452, front=True)
 
 
 def build_emblem(M, x, y, z):
@@ -257,43 +408,49 @@ def build_emblem(M, x, y, z):
     obj("emblem_front_text", facing_front(txt, x + 0.007, y, z + 0.016), M["chrome"])
 
 
-def bumper_path(front: bool):
-    xf = (P.X_FACE_F + 0.004) if front else (P.X_FACE_R - 0.004)
+def bumper_path(front: bool, y_side: float = 0.803, r: float = 0.075):
+    """Plan-view path of a bumper's back face: along the body side, around the corner, across."""
+    xf = (P.X_FACE_F + 0.003) if front else (P.X_FACE_R - 0.003)
     sgn = 1 if front else -1
-    r = 0.14
-    yc = 0.80 - r
+    yc = y_side - r
     pts = []
     x_end = 1.66 if front else -1.96
-    # left side running toward the face, corner arc, across, corner arc, right side
     for t in np.linspace(0, 1, 6):
-        pts.append((x_end + (xf - sgn * r - x_end) * t, 0.815, 0))
-    for a in np.linspace(0, math.pi / 2, 10)[1:]:
+        pts.append((x_end + (xf - sgn * r - x_end) * t, y_side, 0))
+    for a in np.linspace(0, math.pi / 2, 12)[1:]:
         pts.append((xf - sgn * r + sgn * r * math.sin(a), yc + r * math.cos(a), 0))
     for yy in np.linspace(yc, -yc, 25)[1:-1]:
         pts.append((xf, yy, 0))
-    for a in np.linspace(math.pi / 2, 0, 10)[:-1]:
+    for a in np.linspace(math.pi / 2, 0, 12)[:-1]:
         pts.append((xf - sgn * r + sgn * r * math.sin(a), -yc - r * math.cos(a), 0))
     for t in np.linspace(1, 0, 6):
-        pts.append((x_end + (xf - sgn * r - x_end) * t, -0.815, 0))
+        pts.append((x_end + (xf - sgn * r - x_end) * t, -y_side, 0))
     if not front:
         pts = pts[::-1]
     return pts
 
 
 def build_bumper(M, front: bool):
-    h = 0.130
-    prof = [(0.0, -h / 2), (0.022, -h / 2 + 0.004), (0.040, -h / 2 + 0.018), (0.050, -0.012),
-            (0.052, 0.020), (0.046, h / 2 - 0.012), (0.030, h / 2 - 0.002), (0.0, h / 2)]
-    zc = 0.490 if front else 0.462
+    """Black bumper with a bright insert band (TLX trim), built as a closed solid."""
+    if front:
+        z0, z1 = BUMPER_Z0, BUMPER_Z1
+    else:
+        z0, z1 = 0.405, 0.535
+    h, d = z1 - z0, BUMPER_DEPTH
+    zc = (z0 + z1) / 2
     path = [(x, y, zc) for x, y, _ in bumper_path(front)]
-    # the sweep normal points into the body for these paths: mirror the profile
-    prof = [(-u, v) for u, v in prof][::-1]
-    me = sweep("bumper", prof, path, up=(0, 0, 1))
-    o = obj("bumper_front" if front else "bumper_rear", me, M["plastic_matte"])
-    # rubber insert strip along the face
-    strip = sweep("bumper_strip", [(-0.051, 0.010), (-0.058, 0.008), (-0.060, 0.0), (-0.058, -0.008),
-                                   (-0.051, -0.010)], path, up=(0, 0, 1))
-    obj(("bumper_front" if front else "bumper_rear") + "_strip", strip, M["rubber"])
+    # Section: u = outward distance from the body (sweep normal points into the body for
+    # these paths, so outward is -u), v = height. Closed: back face rests on the body.
+    sec = [(0.0, -h / 2), (d * 0.55, -h / 2), (d * 0.90, -h / 2 + 0.010), (d, -h / 2 + 0.024),
+           (d, h / 2 - 0.016), (d * 0.85, h / 2 - 0.002), (d * 0.30, h / 2), (0.0, h / 2)]
+    sec = [(-u, v) for u, v in sec]
+    name = "bumper_front" if front else "bumper_rear"
+    o = solid(obj(name, sweep("bumper", sec, path, up=(0, 0, 1), closed_profile=True), M["plastic_matte"]))
+    band = [(-(d - 0.004), 0.002), (-(d + 0.003), 0.004), (-(d + 0.004), 0.020), (-(d + 0.003), 0.036),
+            (-(d - 0.004), 0.038)]
+    band = [(u, v - h / 2 + 0.028 + (0.0 if front else 0.012)) for u, v in band]
+    obj(name + "_strip", sweep("bumper_band", band, path, up=(0, 0, 1), closed_profile=True), M["chrome"])
+    solid(bpy.data.objects[name + "_strip"])
     return o
 
 
@@ -302,11 +459,14 @@ def build_plate(M, name, x, z, front=True):
     base = extrude_outline(name, rounded_rect(w, h, 0.006), 0.002)
     fn = facing_front if front else facing_rear
     obj(name, fn(base, x, 0.0, z), M["plate"])
-    band = extrude_outline(name + "_eu", rounded_rect(0.042, h - 0.008, 0.004), 0.0025)
-    obj(name + "_band", fn(band, x, (-1 if front else 1) * (-w / 2 + 0.025), z), M["plate_blue"])
+    # 1980s plates: black on white, no EU band. The text is fictional on purpose.
+    edge = sweep(name + "_edge", [(0.0, -0.002), (0.003, -0.002), (0.003, 0.002), (0.0, 0.002)],
+                 [(0.0, a, b) for a, b in rounded_rect(w - 0.010, h - 0.010, 0.004)], closed_path=True,
+                 up=(1, 0, 0), closed_profile=True)
+    transform_mesh(edge, Matrix.Translation((x + (0.002 if front else -0.002), 0.0, z)))
+    obj(name + "_border", edge, M["plate_ink"])
     txt = text_mesh(name + "_text", "B 1310 VW", 0.072, 0.0015)
-    obj(name + "_text", fn(txt, x + (0.002 if front else -0.002), (1 if front else -1) * 0.012, z - 0.002),
-        M["plate_ink"])
+    obj(name + "_text", fn(txt, x + (0.002 if front else -0.002), 0.0, z - 0.002), M["plate_ink"])
 
 
 # ---------------------------------------------------------------- rear end
@@ -363,8 +523,10 @@ def build_side(M):
         obj(f"side_reflector_{s}", on_side(refl, -2.10, 0.640, side), M["lens_red"])
         for nm, xc in (("door_fl" if side > 0 else "door_fr", X_B + 0.115),
                        ("door_rl" if side > 0 else "door_rr", X_DOOR_R + 0.120)):
-            bar = sweep("handle", [(0.0, -0.011), (0.012, -0.010), (0.018, 0.0), (0.012, 0.010), (0.0, 0.011)],
-                        [(xc - 0.065 + 0.13 * t, 0, 0) for t in np.linspace(0, 1, 12)], up=(0, 0, 1))
+            bar = sweep("handle", [(0.0, -0.014), (0.010, -0.013), (0.020, -0.004), (0.020, 0.006),
+                                   (0.012, 0.013), (0.0, 0.014)],
+                        [(xc - 0.078 + 0.156 * t, 0, 0) for t in np.linspace(0, 1, 14)], up=(0, 0, 1),
+                        closed_profile=True)
             p, n = side_point(xc, 0.878, side)
             yaw = math.atan2(n.y, n.x)
             m = Matrix.Translation((0, p.y, p.z)) @ Matrix.Rotation(yaw - side * math.pi / 2, 4, "Z")
@@ -389,30 +551,32 @@ def build_side(M):
 
 
 def build_mirror(M, side):
+    """Chrome door mirror: round foot at the front corner of the window, short arm, rectangular head."""
+    from .panels import X_DOOR_F
+
     s = "l" if side > 0 else "r"
-    p, n = side_point(0.700, 0.880, side)
-    base = extrude_outline("mbase", rounded_rect(0.05, 0.03, 0.008), 0.012, bevel=0.003)
-    m = Matrix.Translation(p) @ frame_to_surface(n, (0, 0, 1))
-    obj(f"mirror_{s}_base", transform_mesh(base, m), M["plastic"])
-    arm = sweep("marm", [(-0.008, -0.006), (0.008, -0.006), (0.008, 0.006), (-0.008, 0.006)],
-                [p + n * 0.01, p + n * 0.045 + Vector((0, 0, 0.025)), p + n * 0.07 + Vector((-0.01, 0, 0.035))],
-                up=(1, 0, 0))
-    obj(f"mirror_{s}_arm", arm, M["plastic"])
-    head = extrude_outline("mhead", rounded_rect(0.125, 0.082, 0.025, 5), 0.05, bevel=0.01)
-    c = p + n * 0.085 + Vector((-0.02, 0, 0.055))
-    m = Matrix.Translation(c) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "Z")
-    m = Matrix.Translation(c) @ Matrix(((0, 0, -1, 0), (1 * side, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))).inverted()
-    head2 = extrude_outline("mhead", rounded_rect(0.125, 0.082, 0.025, 5), 0.045, bevel=0.01)
-    # head faces rearward: local +Z -> -X, local +X -> outward
-    rot = Matrix(((0, 0, -1, 0), (side * 1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-    transform_mesh(head2, Matrix.Translation(c) @ Matrix(((0, 0, 1, 0), (0, side, 0, 0), (1, 0, 0, 0),
-                                                           (0, 0, 0, 1))) @ Matrix.Translation((0, 0, -0.045)))
-    ho = obj(f"mirror_{s}_head", head2, M["plastic"])
-    glass = extrude_outline("mglass", rounded_rect(0.11, 0.068, 0.02, 5), 0.002)
-    transform_mesh(glass, Matrix.Translation(c) @ Matrix(((0, 0, 1, 0), (0, side, 0, 0), (1, 0, 0, 0),
-                                                           (0, 0, 0, 1))) @ Matrix.Translation((0, 0, -0.0475)))
-    obj(f"mirror_{s}_glass", glass, M["reflector"])
-    del head, ho
+    x0 = X_DOOR_F - 0.085
+    z0 = float(shell.corner(x0)[1]) - 0.020  # just below the beltline
+    p, n = side_point(x0, z0, side)
+    out = Vector((0, side, 0))
+    foot = lathe_mesh("mfoot", [(0.0, 0.016), (0.014, 0.015), (0.020, 0.010), (0.022, 0.0)], 32)
+    obj(f"mirror_{s}_base", transform_mesh(foot, Matrix.Translation(p) @ frame_to_surface(n, (0, 0, 1))),
+        M["chrome"])
+    c = p + out * 0.105 + Vector((-0.015, 0, 0.060))
+    arm = sweep("marm", [(-0.007, -0.007), (0.007, -0.007), (0.007, 0.007), (-0.007, 0.007)],
+                [p + n * 0.012, p + out * 0.050 + Vector((-0.006, 0, 0.030)), c - out * 0.035 + Vector((0.008, 0, -0.012))],
+                up=(1, 0, 0), closed_profile=True)
+    solid(obj(f"mirror_{s}_arm", arm, M["chrome"]))
+    # head: local X = outward, local Y = up, local Z = X × Y (forward on the left, rearward on the right).
+    # Either way the housing spans x in [c.x - 0.048, c.x] and the glass is on its rear face.
+    basis = Matrix(((0, 0, side), (side, 0, 0), (0, 1, 0))).to_4x4()
+    zf = side > 0  # local Z points forward
+    housing = extrude_outline("mhead", rounded_rect(0.135, 0.088, 0.024, 5), 0.048, bevel=0.012, bevel_seg=3)
+    transform_mesh(housing, Matrix.Translation(c) @ basis @ Matrix.Translation((0, 0, -0.048 if zf else 0.0)))
+    solid(obj(f"mirror_{s}_head", housing, M["chrome"]))
+    glass = extrude_outline("mglass", rounded_rect(0.118, 0.072, 0.018, 5), 0.002)
+    transform_mesh(glass, Matrix.Translation(c) @ basis @ Matrix.Translation((0, 0, -0.0506 if zf else 0.0486)))
+    solid(obj(f"mirror_{s}_glass", glass, M["reflector"]))
 
 
 # ---------------------------------------------------------------- windshield furniture
@@ -478,5 +642,11 @@ def build_details():
     build_front(M)
     build_rear(M)
     build_side(M)
+    from .doors import build_doors
+
+    build_doors(M)
     build_cowl(M)
     build_cabin(M)
+    from .engine import build_engine_bay
+
+    build_engine_bay()

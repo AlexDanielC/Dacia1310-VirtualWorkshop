@@ -15,7 +15,19 @@ interface PartNode {
   /** 0 = closed, 1 = fully open */
   open: number;
   target: number;
+  /** winding windows: rest position, pivot and axis in the parent frame, full angle */
+  wind?: {
+    p0: THREE.Vector3;
+    pivot: THREE.Vector3;
+    axis: THREE.Vector3;
+    angle: number;
+    fraction: number;
+    crank?: { node: THREE.Object3D; q0: THREE.Quaternion };
+  };
 }
+
+/** Crank turns for a full window travel (didactic: the regulator ratio is not documented). */
+const CRANK_TURNS = 4;
 
 type Mode = "realist" | "tehnic";
 
@@ -85,6 +97,7 @@ export class CarModel {
     });
 
     this.prepareLights();
+    this.prepareWindows(gltf.scene);
     this.box.setFromObject(this.root);
     for (const p of PARTS) if (!this.parts.has(p.id)) console.warn(`catalogue part missing in model: ${p.id}`);
   }
@@ -117,7 +130,7 @@ export class CarModel {
   /** Lamps get their own lens materials so they can light up independently. */
   private prepareLights() {
     const lit: [RegExp, string, number][] = [
-      [/^far_/, "#fff3dc", 5.0],
+      [/^far_/, "#fff3dc", 3.5],
       [/^stop_/, "#ff1a1a", 1.6],
     ];
     for (const [re, color, intensity] of lit) {
@@ -140,6 +153,40 @@ export class CarModel {
         }
       }
     }
+  }
+
+  /** Read the winding motion that Blender stored on each window node (model frame). */
+  private prepareWindows(scene: THREE.Object3D) {
+    for (const pn of this.parts.values()) {
+      const w = pn.part.winding;
+      const ud = pn.node.userData as {
+        pivot_x?: number;
+        pivot_y?: number;
+        pivot_z?: number;
+        angle_deg?: number;
+        fraction?: number;
+      };
+      if (!w || ud.pivot_x === undefined || ud.angle_deg === undefined || !pn.node.parent) continue;
+      const parent = pn.node.parent;
+      const pivot = parent.worldToLocal(new THREE.Vector3(ud.pivot_x, ud.pivot_y, ud.pivot_z));
+      const inv = new THREE.Quaternion();
+      parent.getWorldQuaternion(inv).invert();
+      const crankNode = scene.getObjectByName(w.crank);
+      pn.wind = {
+        p0: pn.node.position.clone(),
+        pivot,
+        axis: new THREE.Vector3(1, 0, 0).applyQuaternion(inv).normalize(),
+        angle: THREE.MathUtils.degToRad(ud.angle_deg),
+        fraction: ud.fraction ?? 1,
+        crank: crankNode ? { node: crankNode, q0: crankNode.quaternion.clone() } : undefined,
+      };
+      if (!crankNode) console.warn(`crank node not found: ${w.crank}`);
+    }
+  }
+
+  /** Share of the glass a window can wind down (1 = completely), or undefined. */
+  windFraction(id: string) {
+    return this.parts.get(id)?.wind?.fraction;
   }
 
   setLights(on: boolean) {
@@ -166,8 +213,10 @@ export class CarModel {
 
   // ---------------------------------------------------------------- openings
 
+  /** Has an action: hinged panels open, windows wind down. */
   isOpenable(id: string) {
-    return !!this.parts.get(id)?.part.opening;
+    const pn = this.parts.get(id);
+    return !!pn && (!!pn.part.opening || !!pn.wind);
   }
 
   isOpen(id: string) {
@@ -180,26 +229,48 @@ export class CarModel {
 
   setOpen(id: string, open: boolean) {
     const pn = this.parts.get(id);
-    if (pn?.part.opening) pn.target = open ? 1 : 0;
+    if (pn?.part.opening || pn?.wind) pn.target = open ? 1 : 0;
   }
 
-  /** Advance hinge animations; returns true while something is still moving. */
+  /** Advance hinge and window animations; returns true while something is still moving. */
   step(dt: number) {
     let moving = false;
-    const speed = dt / 1.1;
     for (const pn of this.parts.values()) {
       const op = pn.part.opening;
-      if (!op || pn.open === pn.target) continue;
+      if ((!op && !pn.wind) || pn.open === pn.target) continue;
+      // windows wind at a steady hand-crank pace, slower than a door swings
+      const speed = dt / (pn.wind ? 2.2 : 1.1);
       pn.open = pn.target > pn.open ? Math.min(pn.target, pn.open + speed) : Math.max(pn.target, pn.open - speed);
+      moving = true;
+      if (pn.wind) {
+        this.applyWind(pn, pn.open);
+        continue;
+      }
+      if (!op) continue;
       const s = pn.open * pn.open * (3 - 2 * pn.open);
       const q = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(...op.axis).normalize(),
         THREE.MathUtils.degToRad(op.angle * s),
       );
       pn.node.quaternion.copy(q).multiply(pn.q0);
-      moving = true;
     }
     return moving;
+  }
+
+  /** Turn the window about its pivot (t: 0 up … 1 down) and the crank with it. */
+  private applyWind(pn: PartNode, t: number) {
+    const w = pn.wind!;
+    const q = new THREE.Quaternion().setFromAxisAngle(w.axis, w.angle * t);
+    pn.node.position.copy(w.p0).sub(w.pivot).applyQuaternion(q).add(w.pivot);
+    pn.node.quaternion.copy(q).multiply(pn.q0);
+    if (w.crank) {
+      // Blender's local +Z (the crank axle, toward the cabin) is +Y in the glTF node frame
+      const turn = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        2 * Math.PI * CRANK_TURNS * w.fraction * t,
+      );
+      w.crank.node.quaternion.copy(w.crank.q0).multiply(turn);
+    }
   }
 
   // ---------------------------------------------------------------- visibility
@@ -207,6 +278,23 @@ export class CarModel {
   setVisible(id: string, visible: boolean) {
     const pn = this.parts.get(id);
     if (pn) for (const m of pn.meshes) m.visible = visible;
+  }
+
+  /** The part and the parts built into it (a door carries its window and trim panel). */
+  withNested(id: string) {
+    const pn = this.parts.get(id);
+    if (!pn) return [id];
+    const out = [id];
+    for (const [other, o] of this.parts) {
+      if (other === id) continue;
+      for (let n = o.node.parent; n; n = n.parent) {
+        if (n === pn.node) {
+          out.push(other);
+          break;
+        }
+      }
+    }
+    return out;
   }
 
   isVisible(id: string) {

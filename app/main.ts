@@ -1,5 +1,6 @@
 import "./styles.css";
 import * as THREE from "three";
+import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { Viewer } from "./core/Viewer";
 import { CarModel } from "./core/CarModel";
 import { Dimensions } from "./core/Dimensions";
@@ -7,9 +8,10 @@ import { ENV_LABEL, ENV_ORDER, type EnvId } from "./core/Environments";
 import { PHOTOS, VIEWS, photoPose, type ViewId } from "./core/views";
 import { searchParts } from "./core/search";
 import { saveCapture } from "./core/capture";
-import { CATEGORIES, PARTS, PART_BY_ID, type Part } from "./data/catalog";
+import { CATEGORIES, PARTS, PART_BY_ID, isUnderHood, type Part } from "./data/catalog";
+import { linkedIds, maintenanceOf, workshopOf, type Approach } from "./data/workshop";
 import { Tree } from "./ui/Tree";
-import { InfoCard } from "./ui/InfoCard";
+import { InfoCard, type SectionId } from "./ui/InfoCard";
 import { initHelp, toggleHelp } from "./ui/help";
 import { $, $$, h, toast } from "./ui/dom";
 import { VERSION } from "./version";
@@ -32,6 +34,7 @@ export interface WorkshopApi {
   setMode(mode: "realist" | "tehnic"): void;
   setEnv(id: EnvId): Promise<void>;
   setXray(on: boolean): void;
+  maintenance(on: boolean): void;
   setLights(on: boolean): void;
   search(q: string): void;
   idle(): Promise<void>;
@@ -46,6 +49,12 @@ class App {
   selected: string | null = null;
   view: ViewName = "perspective";
   photoIndex = 0;
+  /** name tag floating above the selected part */
+  private tag = new CSS2DObject(h("div", { className: "part-tag" }));
+  /** maintenance filter: the parts with intervals and the text of those intervals */
+  private maint: Map<string, { badge: string; title: string }> | null = null;
+  /** X-ray was switched on by search, so search may switch it off again */
+  private autoXray = false;
   private undo: Undo[] = [];
   private envIndex = 0;
 
@@ -57,7 +66,9 @@ class App {
       this.viewer.envs.set("studio"),
       this.car.load((f) => (bar.style.width = `${Math.round(f * 100)}%`)),
     ]);
-    this.viewer.scene.add(this.car.root, this.dims.group);
+    this.tag.center.set(0.5, 1);
+    this.tag.visible = false;
+    this.viewer.scene.add(this.car.root, this.dims.group, this.tag);
     this.car.root.traverse((o) => (o.castShadow = true));
 
     this.tree = new Tree({
@@ -73,6 +84,10 @@ class App {
       toggleOpen: (id) => this.toggleOpen(id),
       isOpenable: (id) => this.car.isOpenable(id),
       isOpen: (id) => this.car.isOpen(id),
+      windFraction: (id) => this.car.windFraction(id),
+      goTo: (id) => this.goTo(id),
+      hoverLink: (to) => this.showLinks(this.selected, to ?? undefined),
+      available: (id) => this.car.parts.has(id),
       close: () => this.select(null),
     });
 
@@ -87,16 +102,76 @@ class App {
 
   // ------------------------------------------------------------------ selection
 
-  select(id: string | null) {
+  select(id: string | null, reveal?: SectionId) {
     this.selected = id;
     const meshes = id ? this.car.meshesOf(id).filter((m) => m.visible) : [];
     this.viewer.outline.selectedObjects = meshes;
+    this.showLinks(id);
     this.tree.setSelected(id);
     const part = id ? PART_BY_ID.get(id) : undefined;
-    if (part) this.info.show(part);
+    if (part) this.info.show(part, this.maint ? "verificari" : reveal);
     else this.info.hide();
+    this.tag.element.textContent = part?.name ?? "";
+    this.placeTag();
     $("#crumbs").textContent = part ? `Model 3D / ${this.catName(part)} / ${part.name}` : "Model 3D / Reconstituire";
-    if (this.car.xray) this.car.setXray(true, id ? [id] : []);
+    if (this.car.xray) this.car.setXray(true, this.xrayKeep());
+    this.viewer.invalidate();
+  }
+
+  /** Show only the parts the manual gives a maintenance interval for. */
+  setMaintenance(on: boolean) {
+    if (on === !!this.maint) return;
+    if (on) {
+      const notes = new Map<string, { badge: string; title: string }>();
+      for (const p of PARTS) {
+        const checks = this.car.parts.has(p.id) ? maintenanceOf(p.id) : [];
+        if (!checks.length) continue;
+        // the badge is the interval up to its first qualifier: "la 15 000 km (prima …)" → "la 15 000 km"
+        const badge = checks[0].interval!.split(/[(;/]/)[0].trim();
+        notes.set(p.id, { badge, title: checks.map((c) => `${c.what}: ${c.interval}`).join("\n") });
+      }
+      this.maint = notes;
+      this.setOpen("capota", true);
+      if (!this.car.xray) {
+        this.setXray(true);
+        this.autoXray = true;
+      }
+      toast(`${notes.size} piese cu intervale de întreținere`);
+    } else {
+      this.maint = null;
+      if (this.autoXray && this.car.xray) this.setXray(false);
+    }
+    this.tree.setMaintenance(this.maint);
+    $("#maint-count").textContent = this.maint ? String(this.maint.size) : "";
+    const btn = $("#btn-maint");
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    this.showLinks(this.selected);
+    if (this.selected && this.info.current) this.info.show(this.info.current, on ? "verificari" : undefined);
+  }
+
+  /** Keep the name tag on top of the selected part (it follows opening panels). */
+  private placeTag() {
+    const id = this.selected;
+    const box = id && this.car.isVisible(id) ? this.car.partBox(id) : null;
+    this.tag.visible = !!box && !box.isEmpty();
+    if (!box || box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3());
+    this.tag.position.set(c.x, box.max.y + 0.02, c.z);
+  }
+
+  /** The selected part and the parts linked to it stay solid in X-ray. */
+  private xrayKeep() {
+    return this.selected ? [this.selected, ...linkedIds(this.selected)] : [];
+  }
+
+  /**
+   * Outline the parts linked to the selected one (or only the hovered link);
+   * with nothing selected in the maintenance filter, every maintenance point.
+   */
+  showLinks(id: string | null, only?: string) {
+    const ids = only ? [only] : id ? linkedIds(id) : this.maint ? [...this.maint.keys()] : [];
+    this.viewer.linkOutline.selectedObjects = ids.flatMap((l) => this.car.meshesOf(l).filter((m) => m.visible));
     this.viewer.invalidate();
   }
 
@@ -106,36 +181,72 @@ class App {
 
   /**
    * The search flow: select the part, open what hides it, fade blockers,
-   * orient the camera toward it and show its card.
+   * orient the camera toward it and show its card. Parts under the hood are
+   * shown in X-ray from the side the job is done from, with the access open.
    */
   goTo(id: string) {
     const part = PART_BY_ID.get(id);
     if (!part) return;
     if (!this.car.isVisible(id)) this.setVisible([id], true);
     this.leavePhoto();
+    const hidden = isUnderHood(part);
+    const from = this.approachOf(id) ?? "sus";
     if (part.category === "habitaclu") {
       // the cabin is seen best through the open driver's door
       this.setOpen("portiera_fs", true);
     }
-    this.select(id);
+    if (hidden && from === "sus") this.setOpen("capota", true);
+    if (hidden && !this.car.xray) {
+      this.setXray(true);
+      this.autoXray = true;
+    } else if (!hidden && !this.maint && this.autoXray && this.car.xray) {
+      this.setXray(false);
+    }
+    this.select(id, hidden ? "acces" : undefined);
     this.focus(id);
   }
 
-  focus(id: string | null = this.selected) {
+  /** Parts under the hood are looked at from where the job is done. */
+  private approachOf(id: string | null): Approach | undefined {
+    const part = id ? PART_BY_ID.get(id) : undefined;
+    if (!part || !isUnderHood(part)) return undefined;
+    return workshopOf(part.id)?.access?.from ?? "sus";
+  }
+
+  /**
+   * Fly to a part. Without an approach the camera looks from the part's side of
+   * the car; "sus" looks down over the front and the part's side, "jos" from below.
+   */
+  focus(id: string | null = this.selected, approach = this.approachOf(id)) {
     this.leavePhoto();
+    this.markView(null); // a part view is none of the named views
     const box = id ? this.car.partBox(id) : this.car.box;
     if (box.isEmpty()) return;
     const carCentre = this.car.box.getCenter(new THREE.Vector3());
     const c = box.getCenter(new THREE.Vector3());
     const dir = c.clone().sub(carCentre);
-    dir.y = 0;
-    if (!id || dir.length() < 0.35) dir.copy(VIEWS.perspective.position).sub(VIEWS.perspective.target).setY(0);
+    const below = approach === "jos";
+    if (approach) {
+      // +x is forward, z is across the car: lean toward the part's side
+      // parts on the centre line are looked at from the left (driver's) side, z < 0;
+      // from above the camera stays beside the bay, as the hood rises over its front
+      const side = Math.abs(dir.z) < 0.08 ? -1 : Math.sign(dir.z);
+      dir.set(below ? 0.25 : 0.1, below ? -1 : 1, side * (below ? 0.35 : 0.85));
+    } else {
+      dir.y = 0;
+      if (!id || dir.length() < 0.35) dir.copy(VIEWS.perspective.position).sub(VIEWS.perspective.target).setY(0);
+      dir.normalize();
+      dir.y = 0.42;
+    }
     dir.normalize();
-    dir.y = 0.42;
-    dir.normalize();
+    const controls = this.viewer.controls;
+    controls.maxPolarAngle = below ? Math.PI : Math.PI * 0.495;
+    this.viewer.envs.group.visible = !below;
     const size = box.getBoundingSphere(new THREE.Sphere()).radius;
     const fov = THREE.MathUtils.degToRad(this.viewer.camera.fov);
-    const dist = THREE.MathUtils.clamp((size * 1.6) / Math.sin(fov / 2), 1.1, 14);
+    // under the hood keep the engine around the part in view
+    const near = approach ? 1.9 : 1.1;
+    const dist = THREE.MathUtils.clamp((size * 1.6) / Math.sin(fov / 2), near, 14);
     this.viewer.flyTo({ position: c.clone().addScaledVector(dir, dist), target: c, fov: 32 });
   }
 
@@ -191,6 +302,7 @@ class App {
   }
 
   setVisible(ids: string[], visible: boolean, record = true) {
+    ids = [...new Set(ids.flatMap((id) => this.car.withNested(id)))];
     const before = ids.map((id) => [id, this.car.isVisible(id)] as const);
     for (const id of ids) this.car.setVisible(id, visible);
     if (record)
@@ -207,14 +319,17 @@ class App {
 
   private afterVisibility() {
     this.tree.setVisibility((id) => this.car.isVisible(id));
+    this.placeTag();
     if (this.selected) this.viewer.outline.selectedObjects = this.car.meshesOf(this.selected).filter((m) => m.visible);
+    this.showLinks(this.selected);
     this.viewer.invalidate(true);
   }
 
   isolate(id: string) {
-    const others = [...this.car.parts.keys()].filter((p) => p !== id && this.car.isVisible(p));
+    const keep = new Set(this.car.withNested(id));
+    const others = [...this.car.parts.keys()].filter((p) => !keep.has(p) && this.car.isVisible(p));
     this.setVisible(others, false);
-    this.car.setVisible(id, true);
+    for (const k of keep) this.car.setVisible(k, true);
     this.afterVisibility();
     toast("Piesă izolată — Ctrl+Z sau „Arată tot” pentru revenire");
   }
@@ -227,6 +342,7 @@ class App {
   private runHinges() {
     this.viewer.animate((dt) => {
       const moving = this.car.step(dt);
+      this.placeTag();
       if (!moving) this.info.refresh();
       return moving;
     });
@@ -235,7 +351,9 @@ class App {
   setOpen(id: string, open: boolean, record = true) {
     if (!this.car.isOpenable(id) || this.car.isOpen(id) === open) return;
     this.car.setOpen(id, open);
-    if (record) this.pushUndo({ label: open ? "deschidere" : "închidere", undo: () => this.setOpen(id, !open, false) });
+    const wind = this.car.windFraction(id) !== undefined;
+    const label = wind ? (open ? "coborâre geam" : "ridicare geam") : open ? "deschidere" : "închidere";
+    if (record) this.pushUndo({ label, undo: () => this.setOpen(id, !open, false) });
     this.runHinges();
     this.syncOpenButton();
   }
@@ -269,7 +387,8 @@ class App {
   }
 
   setXray(on: boolean) {
-    this.car.setXray(on, this.selected ? [this.selected] : []);
+    this.autoXray = false;
+    this.car.setXray(on, this.xrayKeep());
     this.toolbarState("xray", on);
     $("#xray-slider").hidden = !on;
     this.viewer.invalidate(true);
@@ -310,7 +429,7 @@ class App {
     this.envIndex = ENV_ORDER.indexOf(id);
     await this.viewer.envs.set(id);
     $("#env-name").textContent = ENV_LABEL[id];
-    $("#app").classList.toggle("dark-stage", id !== "studio");
+    $("#app").classList.toggle("dark-stage", id === "tehnic");
     this.viewer.invalidate(true);
   }
 
@@ -446,10 +565,11 @@ class App {
   }
 
   reset() {
-    this.car.openables().forEach((id) => this.car.setOpen(id, false));
+    for (const id of this.car.parts.keys()) if (this.car.isOpenable(id)) this.car.setOpen(id, false);
     this.runHinges();
     for (const id of this.car.parts.keys()) this.car.setVisible(id, true);
     this.afterVisibility();
+    this.setMaintenance(false);
     this.setXray(false);
     this.setLights(false);
     this.setRotate(false);
@@ -466,6 +586,7 @@ class App {
   }
 
   private bindSearch() {
+    $("#btn-maint").addEventListener("click", () => this.setMaintenance(!this.maint));
     const input = $<HTMLInputElement>("#search");
     const list = $("#search-results");
     let active = 0;
@@ -555,6 +676,8 @@ class App {
           return;
         case "x":
           return this.setXray(!this.car.xray);
+        case "m":
+          return this.setMaintenance(!this.maint);
         case "l":
           return this.setLights(!this.car.lightsOn);
         case "r":
@@ -599,6 +722,7 @@ window.__workshop = {
   setMode: (m) => app.setMode(m),
   setEnv: (id) => app.setEnv(id),
   setXray: (on) => app.setXray(on),
+  maintenance: (on) => app.setMaintenance(on),
   setLights: (on) => app.setLights(on),
   search: (q) => {
     const input = $<HTMLInputElement>("#search");

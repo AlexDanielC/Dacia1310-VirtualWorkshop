@@ -30,12 +30,22 @@ PARTS: dict[str, tuple[list[str], tuple[float, float, float] | None]] = {
     "aripa_fd": (["fender_fr", "side_repeater_r"], None),
     "aripa_ss": (["quarter_rl", "side_reflector_l", "c_pillar_vent_l"], None),
     "aripa_sd": (["quarter_rr", "side_reflector_r", "c_pillar_vent_r"], None),
-    "capota": (["hood"], (P.X_COWL + 0.075, 0.0, 0.905)),
+    # hinged at the front, by the grille: it lifts at the windscreen end (owner; DaciaClub forum)
+    "capota": (["hood"], (P.X_FACE_F - 0.035, 0.0, float(P.deck_z(P.X_FACE_F - 0.035)) - 0.012)),
     "portbagaj": (["trunk", "badge_rear"], (P.X_BL_BASE - 0.055, 0.0, 0.985)),
     "portiera_fs": (["door_fl", "glass_fl", "mirror_l"], (0.838, 0.805, 0.62)),
     "portiera_fd": (["door_fr", "glass_fr", "mirror_r"], (0.838, -0.805, 0.62)),
     "portiera_ss": (["door_rl", "glass_rl"], (-0.207, 0.81, 0.62)),
     "portiera_sd": (["door_rr", "glass_rr"], (-0.207, -0.81, 0.62)),
+    # nested in their doors (see NESTED): they swing with the door
+    "geam_fs": (["window_fl"], None),
+    "geam_fd": (["window_fr"], None),
+    "geam_ss": (["window_rl"], None),
+    "geam_sd": (["window_rr"], None),
+    "panou_usa_fs": (["trim_fl"], None),
+    "panou_usa_fd": (["trim_fr"], None),
+    "panou_usa_ss": (["trim_rl"], None),
+    "panou_usa_sd": (["trim_rr"], None),
     "parbriz": (["glass_ws"], None),
     "luneta": (["glass_bl"], None),
     "stergatoare": (["wiper"], None),
@@ -59,7 +69,48 @@ PARTS: dict[str, tuple[list[str], tuple[float, float, float] | None]] = {
     "volan": (["steering_wheel"], None),
     "scaune": (["seat_"], None),
     "mocheta": (["floor_carpet"], None),
+    # engine bay (blender/dacia/engine.py)
+    "compartiment_motor": (["bay_"], None),
+    "bloc_motor": (["eng_block"], None),
+    "chiulasa": (["eng_head"], None),
+    "capac_culbutori": (["eng_rocker_cover"], None),
+    "buson_ulei": (["eng_oil_cap"], None),
+    "baie_ulei": (["eng_sump"], None),
+    "dop_golire_ulei": (["eng_drain_plug"], None),
+    "pompa_ulei": (["eng_oil_pump"], None),
+    "filtru_ulei": (["eng_oil_filter"], None),
+    "joja_ulei": (["eng_dipstick"], None),
+    "manocontact": (["eng_oil_switch"], None),
+    "galerie": (["eng_manifold"], None),
+    "curea_ventilator": (["eng_belt"], None),
+    "pompa_apa": (["cool_pump"], None),
+    "termostat": (["cool_thermostat"], None),
+    "ventilator": (["cool_fan"], None),
+    "radiator": (["cool_radiator"], None),
+    "furtunuri_racire": (["cool_hose"], None),
+    "vas_expansiune": (["cool_tank"], None),
+    "termocontact": (["cool_temp_switch"], None),
+    "pompa_benzina": (["fuel_pump"], None),
+    "carburator": (["fuel_carb"], None),
+    "filtru_aer": (["fuel_air"], None),
+    "distribuitor": (["ign_distributor"], None),
+    "bujii": (["ign_plug_"], None),
+    "fise_bujii": (["ign_lead"], None),
+    "bobina": (["ign_coil"], None),
+    "alternator": (["el_alternator"], None),
+    "demaror": (["el_starter"], None),
+    "baterie": (["el_battery"], None),
+    "cutie_sigurante": (["el_fusebox"], None),
+    "ambreiaj": (["trans_clutch"], None),
+    "cutie_viteze": (["trans_gearbox"], None),
+    "pompa_frana": (["brake_master"], None),
 }
+NESTED = {
+    "geam_fs": "portiera_fs", "geam_fd": "portiera_fd", "geam_ss": "portiera_ss", "geam_sd": "portiera_sd",
+    "panou_usa_fs": "portiera_fs", "panou_usa_fd": "portiera_fd",
+    "panou_usa_ss": "portiera_ss", "panou_usa_sd": "portiera_sd",
+}
+WINDOW_KEY = {"geam_fs": "fl", "geam_fd": "fr", "geam_ss": "rl", "geam_sd": "rr"}
 WHEELS = {"roata_fs": "wheel_fl", "roata_fd": "wheel_fr", "roata_ss": "wheel_rl", "roata_sd": "wheel_rr"}
 
 
@@ -99,11 +150,15 @@ def fix_normals():
 
 
 def organize():
+    from dacia.doors import window_extras
+
+    windows = window_extras()
     root = bpy.data.objects.new("Dacia1310", None)
     bpy.context.scene.collection.objects.link(root)
     bpy.context.view_layer.update()
     loose = [o for o in bpy.context.scene.objects if o.parent is None and o is not root]
     used = set()
+    empties = {}
     for pid, (prefixes, hinge) in PARTS.items():
         members = [o for o in loose if o not in used and any(o.name.startswith(p) for p in prefixes)]
         if not members:
@@ -113,11 +168,19 @@ def organize():
         bpy.context.scene.collection.objects.link(e)
         e.location = Vector(hinge) if hinge else world_center(members)
         e["part"] = pid
+        if pid in WINDOW_KEY and WINDOW_KEY[pid] in windows:
+            w = windows[WINDOW_KEY[pid]]
+            # winding motion for the app: turn by angle_deg about an X-parallel axis through pivot
+            # scalars: the glTF exporter drops array properties from the extras
+            e["pivot_x"], e["pivot_y"], e["pivot_z"] = (float(c) for c in w["pivot"])
+            e["angle_deg"] = w["angle_deg"]
+            e["fraction"] = w["fraction"]
         bpy.context.view_layer.update()
         for o in members:
             parent_keep(o, e)
             used.add(o)
-        parent_keep(e, root)
+        parent_keep(e, empties[NESTED[pid]] if pid in NESTED else root)
+        empties[pid] = e
     for pid, wname in WHEELS.items():
         w = bpy.data.objects.get(wname)
         if w:

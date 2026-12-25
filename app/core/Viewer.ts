@@ -31,6 +31,8 @@ export class Viewer {
   readonly shadow = new ContactShadow();
   readonly labels = new CSS2DRenderer();
   readonly outline: OutlinePass;
+  /** parts linked to the selected one (blue) */
+  readonly linkOutline: OutlinePass;
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private dirty = true;
@@ -84,6 +86,13 @@ export class Viewer {
     this.outline.visibleEdgeColor.set("#ffb330");
     this.outline.hiddenEdgeColor.set("#a8641a");
     this.composer.addPass(this.outline);
+    this.linkOutline = new OutlinePass(size, this.scene, this.camera);
+    this.linkOutline.edgeStrength = 3;
+    this.linkOutline.edgeGlow = 0;
+    this.linkOutline.edgeThickness = 1;
+    this.linkOutline.visibleEdgeColor.set("#3d8fe0");
+    this.linkOutline.hiddenEdgeColor.set("#25598c");
+    this.composer.addPass(this.linkOutline);
     // bloom only matters for lit lamps; it is off otherwise so paint highlights stay crisp
     this.bloom = new UnrealBloomPass(size, 0, 0.35, 2.5);
     this.composer.addPass(this.bloom);

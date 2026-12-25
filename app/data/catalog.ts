@@ -8,6 +8,8 @@
  *  neverificat  needs further documentation
  */
 
+import { ENGINE_PARTS } from "./engine";
+
 export type Status = "documentat" | "reconstituit" | "didactic" | "neverificat";
 
 export interface Opening {
@@ -16,6 +18,17 @@ export interface Opening {
   /** opening angle in degrees (sign gives the direction) */
   angle: number;
   /** status of the hinge axis and travel */
+  status: Status;
+}
+
+/**
+ * A window that winds down. The motion itself (pivot, angle, share of the glass that
+ * disappears) is computed from the geometry in Blender and stored on the part node.
+ */
+export interface Winding {
+  /** node name of the crank that turns with the window */
+  crank: string;
+  /** status of the travel */
   status: Status;
 }
 
@@ -29,14 +42,48 @@ export interface Part {
   advanced: string;
   location: string;
   opening?: Opening;
+  winding?: Winding;
   sources?: string[];
 }
 
-export type CategoryId = "caroserie" | "deschideri" | "geamuri" | "iluminare" | "fata_spate" | "roti" | "habitaclu";
+export type CategoryId =
+  | "caroserie"
+  | "deschideri"
+  | "motor"
+  | "racire"
+  | "alimentare"
+  | "aprindere"
+  | "transmisie"
+  | "frane"
+  | "geamuri"
+  | "iluminare"
+  | "fata_spate"
+  | "roti"
+  | "habitaclu";
+
+/** Groups that sit under the hood: search opens the hood and switches X-ray on for them. */
+export const UNDER_HOOD: ReadonlySet<CategoryId> = new Set<CategoryId>([
+  "motor",
+  "racire",
+  "alimentare",
+  "aprindere",
+  "transmisie",
+  "frane",
+]);
+
+export function isUnderHood(p: Part) {
+  return UNDER_HOOD.has(p.category) || p.id === "compartiment_motor";
+}
 
 export const CATEGORIES: { id: CategoryId; name: string }[] = [
   { id: "caroserie", name: "Caroserie" },
   { id: "deschideri", name: "Portiere, capotă, portbagaj" },
+  { id: "motor", name: "Motor și ungere" },
+  { id: "racire", name: "Răcire" },
+  { id: "alimentare", name: "Alimentare și evacuare" },
+  { id: "aprindere", name: "Aprindere și instalație electrică" },
+  { id: "transmisie", name: "Ambreiaj și cutie de viteze" },
+  { id: "frane", name: "Frâne" },
   { id: "geamuri", name: "Geamuri și ștergătoare" },
   { id: "iluminare", name: "Iluminare și semnalizare" },
   { id: "fata_spate", name: "Bare, grilă, numere" },
@@ -63,6 +110,52 @@ const FIA = "Fișa de omologare FIA A-5151 (1983), pp. 1–2: lungime 4 348 mm, 
 
 // Hinge travel is reconstructed: no documented angle has been found yet.
 const DOOR_ANGLE = 64;
+
+const OWNER_PHOTOS =
+  "Aspect reconstituit după fotografii de referință ale proprietarului (păstrate local, nepublicate): portieră față, versiune cu stofă.";
+
+const DOOR_SIDES = [
+  { k: "fs", key: "fl", where: "față stânga", loc: "Stânga, față", front: true },
+  { k: "fd", key: "fr", where: "față dreapta", loc: "Dreapta, față", front: true },
+  { k: "ss", key: "rl", where: "spate stânga", loc: "Stânga, spate", front: false },
+  { k: "sd", key: "rr", where: "spate dreapta", loc: "Dreapta, spate", front: false },
+] as const;
+
+function windows(): Part[] {
+  return DOOR_SIDES.map(({ k, key, where, loc, front }) => ({
+    id: `geam_${k}`,
+    name: `Geam portieră ${where}`,
+    aliases: ["geam lateral", "geam portieră", "geam usa", "macara geam", `geam ${where}`],
+    category: "geamuri",
+    status: "reconstituit",
+    beginner: front
+      ? "Geamul ușii. Se coboară și se ridică din manivela de pe panoul interior al portierei."
+      : "Geamul ușii din spate. Coboară doar până la jumătate.",
+    advanced: front
+      ? "Geam curbat, acționat manual printr-o macara cu manivelă. În aplicație geamul plan coboară pe un arc, ca sticla curbată reală, și ajunge vertical în ușă, între tablă și panoul interior. Cursa este calculată din geometria modelului; mecanismul macaralei nu este încă modelat."
+      : "Geam acționat manual cu manivelă. Manualul de reparații precizează că geamurile ușilor din spate coboară numai până la jumătate (p. 164); aplicația folosește această valoare.",
+    location: `${loc}, în portieră.`,
+    winding: { crank: `trim_${key}_crank`, status: front ? "didactic" : "documentat" },
+    sources: [PHOTO],
+  }));
+}
+
+function doorTrims(): Part[] {
+  return DOOR_SIDES.map(({ k, where, loc, front }) => ({
+    id: `panou_usa_${k}`,
+    name: `Panou interior portieră ${where}`,
+    aliases: ["panou ușă", "tapițerie ușă", "fata de usa", "cotieră", "mâner interior", "manivelă", "macara"],
+    category: "habitaclu",
+    status: front ? "reconstituit" : "didactic",
+    beginner:
+      "Căptușeala ușii, văzută din habitaclu: mânerul de deschidere, cotiera de care tragi ușa și manivela geamului.",
+    advanced: front
+      ? "Capac negru sub linia geamului, inserție din stofă bej-maro, carcasă neagră pentru mânerul interior în partea din față, mâner-cotieră care coboară în diagonală și continuă orizontal spre spate, manivelă neagră pe rozetă rotundă. Manivela se rotește când geamul coboară (numărul de ture este didactic)."
+      : "Aceeași dispunere ca la ușa din față, aplicată didactic: încă nu există o fotografie de referință a panoului ușii din spate.",
+    location: `${loc}, fața interioară a portierei.`,
+    sources: front ? [OWNER_PHOTOS] : undefined,
+  }));
+}
 
 export const PARTS: Part[] = [
   {
@@ -155,10 +248,13 @@ export const PARTS: Part[] = [
     status: "reconstituit",
     beginner: "Capacul care acoperă compartimentul motorului. Se ridică pentru acces la motor.",
     advanced:
-      "Capotă articulată spre parbriz și deschisă din față. Axa balamalelor și unghiul de deschidere din aplicație sunt reconstituite; compartimentul motor detaliat urmează în v0.4.",
+      "Capotă articulată în față, lângă grilă: se ridică dinspre parbriz („se deschide invers”, spre deosebire de Dacia Nova). Sensul de deschidere vine de la proprietar și din forumurile Dacia; poziția balamalelor și unghiul din aplicație sunt reconstituite. Sub ea: motorul și anexele lui (vezi grupele Motor, Răcire, Alimentare, Aprindere).",
     location: "Față, între aripi.",
-    opening: { axis: [0, 0, 1], angle: 48, status: "reconstituit" },
-    sources: [PHOTO],
+    opening: { axis: [0, 0, 1], angle: -48, status: "reconstituit" },
+    sources: [
+      PHOTO,
+      "Sensul de deschidere: proprietarul; forum DaciaClub („capota se deschide invers” la berlina clasică).",
+    ],
   },
   {
     id: "portbagaj",
@@ -181,7 +277,7 @@ export const PARTS: Part[] = [
     status: "reconstituit",
     beginner: "Ușa șoferului. Include geamul, mânerul și oglinda retrovizoare.",
     advanced:
-      "Portieră cu ramă de geam integrată, balamale pe muchia frontală. Mecanismul macaralei geamului și panoul interior vor fi modelate odată cu habitaclul (v0.2).",
+      "Portieră cu ramă de geam integrată, balamale pe muchia frontală. Geamul coborâtor și panoul interior sunt piese separate în listă și se mișcă împreună cu portiera. Mecanismul macaralei din interiorul ușii nu este încă modelat.",
     location: "Stânga, față.",
     opening: { axis: [0, 1, 0], angle: -DOOR_ANGLE, status: "reconstituit" },
     sources: [PHOTO],
@@ -222,6 +318,8 @@ export const PARTS: Part[] = [
     opening: { axis: [0, 1, 0], angle: DOOR_ANGLE, status: "reconstituit" },
     sources: [PHOTO],
   },
+  ...windows(),
+  ...doorTrims(),
   {
     id: "parbriz",
     name: "Parbriz",
@@ -456,6 +554,7 @@ export const PARTS: Part[] = [
     advanced: "Suprafață provizorie.",
     location: "Habitaclu, jos.",
   },
+  ...ENGINE_PARTS,
 ];
 
 export const PART_BY_ID = new Map(PARTS.map((p) => [p.id, p]));

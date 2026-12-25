@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
-import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { buildWorkshop } from "./Workshop";
 
 export type EnvId = "studio" | "garaj" | "tehnic";
 
 export const ENV_ORDER: EnvId[] = ["studio", "garaj", "tehnic"];
 export const ENV_LABEL: Record<EnvId, string> = {
   studio: "Studio",
-  garaj: "Garaj",
+  garaj: "Atelier",
   tehnic: "Spațiu tehnic",
 };
 
@@ -17,7 +18,7 @@ const BASE = import.meta.env.BASE_URL;
  * Three looks for the scene. Each one owns its lighting (an HDRI used for
  * image-based lighting), its background and its floor.
  *  studio  neutral soft-box HDRI, light grey sweep floor (default)
- *  garaj   workshop HDRI projected on a ground-anchored dome
+ *  garaj   a simple modelled workshop (Workshop.ts), lit by a procedural room
  *  tehnic  dark blueprint grid, neutral lighting
  */
 export class Environments {
@@ -29,7 +30,8 @@ export class Environments {
   private env = new Map<string, THREE.Texture>();
   private studioFloor: THREE.Mesh;
   private grid: THREE.Group;
-  private skybox?: GroundedSkybox;
+  private workshop?: THREE.Group;
+  private roomEnv?: THREE.Texture;
 
   constructor(
     renderer: THREE.WebGLRenderer,
@@ -118,7 +120,7 @@ export class Environments {
     const s = this.scene;
     this.studioFloor.visible = id === "studio";
     this.grid.visible = id === "tehnic";
-    if (this.skybox) this.skybox.visible = id === "garaj";
+    if (this.workshop) this.workshop.visible = id === "garaj";
     s.backgroundBlurriness = 0;
     s.backgroundIntensity = 1;
 
@@ -129,21 +131,17 @@ export class Environments {
       s.background = new THREE.Color("#e4e6e9");
       s.fog = new THREE.Fog("#e4e6e9", 11, 27);
     } else if (id === "garaj") {
-      s.environment = await this.envMap("autoshop_01_2k.hdr");
-      s.environmentIntensity = 1.0;
+      this.roomEnv ??= this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      s.environment = this.roomEnv;
+      s.environmentIntensity = 0.9;
       s.environmentRotation.set(0, 0, 0);
-      s.background = null;
+      s.background = new THREE.Color("#2a2d30");
       s.fog = null;
-      if (!this.skybox) {
-        const tex = await this.loadHdr("autoshop_01_2k.hdr");
-        // height = camera height of the HDRI above its floor, radius = dome size
-        this.skybox = new GroundedSkybox(tex, 1.7, 22);
-        this.skybox.position.y = 1.7 - 0.002;
-        this.skybox.userData.noContactShadow = true;
-        this.skybox.userData.noPick = true;
-        this.group.add(this.skybox);
+      if (!this.workshop) {
+        this.workshop = buildWorkshop();
+        this.group.add(this.workshop);
       }
-      this.skybox.visible = this.current === "garaj";
+      this.workshop.visible = this.current === "garaj";
     } else {
       s.environment = await this.envMap("studio_small_09_2k.hdr");
       s.environmentIntensity = 0.85;

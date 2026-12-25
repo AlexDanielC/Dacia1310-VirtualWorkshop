@@ -46,7 +46,7 @@ const FRAMES: [string, Step[]][] = [
     ],
   ],
   [
-    "09_Garaj_Lumini",
+    "09_Atelier_Lumini",
     [
       ["setXray", false],
       ["select", null],
@@ -70,6 +70,39 @@ const FRAMES: [string, Step[]][] = [
     [
       ["key", "Escape"],
       ["view", "compare"],
+    ],
+  ],
+  [
+    "12_Motor_FiltruUlei",
+    [
+      ["view", "perspective"],
+      ["select", "filtru_ulei"],
+      ["wait", 1500],
+    ],
+  ],
+  [
+    "13_Dedesubt_DopGolire",
+    [
+      ["select", "dop_golire_ulei"],
+      ["wait", 1500],
+    ],
+  ],
+  [
+    "14_Puncte_Intretinere",
+    [
+      ["select", null],
+      ["maintenance", true],
+      ["view", "engine"],
+      ["wait", 1300],
+    ],
+  ],
+  [
+    "15_Atelier_Motor",
+    [
+      ["maintenance", false],
+      ["setEnv", "garaj"],
+      ["view", "engine"],
+      ["wait", 1300],
     ],
   ],
 ];

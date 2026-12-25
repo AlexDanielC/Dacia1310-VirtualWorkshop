@@ -23,7 +23,9 @@ from . import shell
 from .meshing import material
 
 GAP = 0.0036  # shut-line width (m)
-SEAL = 0.016  # visible width of the window rubber
+SEAL = 0.016  # visible width of the windshield / backlight rubber
+# door windows sit in a slim channel: the photos show a thin dark edge, not a wide rubber
+SEAL_W = {"glass_f": 0.009, "glass_r": 0.009, "glass_ws": SEAL, "glass_bl": SEAL}
 
 # --- small geometry helpers --------------------------------------------------
 
@@ -106,13 +108,42 @@ def sample(fn, x0: float, x1: float, n: int = 12):
 X_DOOR_F = 0.845  # front door leading edge (camera-matched 0.84)
 X_B = -0.200  # B-pillar shut line
 X_DOOR_R = -1.060  # rear door trailing edge at the beltline
-X_DOOR_R_LOW = -0.885  # rear door bottom-rear corner (clears the arch)
 Z_DOOR_BOTTOM = 0.400
+ARCH_LIP = 0.030  # REC: strip of rear wing left around the arch; the rear door's cut follows it
+X_LIP_END = -0.80  # forward end of the lip / sill split below the rear door
+
+
+def rear_door_arc(n: int = 12):
+    """Lower rear edge of the rear door: an arc concentric with the rear wheel arch."""
+    R = P.ARCH_R_R + ARCH_LIP
+    a0 = math.atan2(math.sqrt(R**2 - (X_DOOR_R - P.X_AXLE_R) ** 2), X_DOOR_R - P.X_AXLE_R)
+    a1 = math.asin((Z_DOOR_BOTTOM + 0.005 - P.ARCH_Z) / R)
+    return [(P.X_AXLE_R + R * math.cos(a), P.ARCH_Z + R * math.sin(a)) for a in np.linspace(a0, a1, n)]
 HOOD_HALF = 0.712
 X_HOOD_REAR = P.X_COWL + 0.065
 TRUNK_HALF = 0.690
 X_TRUNK_FRONT = P.X_BL_BASE - 0.045
 Z_TRUNK_REAR = 0.805
+
+
+UNDER_DROP = 0.005  # paint / underbody split, just below the sill crease
+END_PANEL_HALF = 0.70  # front / rear panel half-width where they meet the wings
+
+
+def z_underbody(x: float) -> float:
+    """Height of the paint / underbody split at station x.
+
+    Follows the sill, and rises through the rounded end caps the way the
+    section itself does there (shell.apply_inset lifts the bottom by ~d).
+    """
+    rf, rr = P.END_RADIUS_F, P.END_RADIUS_R
+    x0, x1 = P.X_FACE_R + rr, P.X_FACE_F - rf
+    d = 0.0
+    if x > x1:
+        d = rf * (1 - math.cos(math.asin(min(1.0, (x - x1) / rf))))
+    elif x < x0:
+        d = rr * (1 - math.cos(math.asin(min(1.0, (x0 - x) / rr))))
+    return float(P.sill_z(min(max(x, x0), x1))) - UNDER_DROP + 0.9 * d
 
 
 def zt_of(x):
@@ -134,7 +165,7 @@ def outlines():
     o["door_f"] = ("xz", rounded([(X_DOOR_F, Z_DOOR_BOTTOM), (X_DOOR_F - 0.012, top), (X_B, top),
                                    (X_B, Z_DOOR_BOTTOM)], 0.035))
     o["door_r"] = ("xz", rounded([(X_B, Z_DOOR_BOTTOM), (X_B, top), (X_DOOR_R + 0.01, top),
-                                   (X_DOOR_R, 0.62), (X_DOOR_R_LOW, Z_DOOR_BOTTOM + 0.005)], 0.035))
+                                   ] + rear_door_arc(), 0.035))
     # Side glass: below the roof corner, above the beltline, inside the frames.
     m_top, m_belt = 0.036, 0.014
     xa = P.X_COWL - 0.12
@@ -153,7 +184,7 @@ def outlines():
     edge = sample(lambda x: yt_of(x) - 0.075, bl_x1, bl_x0, 10)
     o["glass_bl"] = ("xy", rounded(edge + [(x, -y) for x, y in reversed(edge)], 0.06, 4))
     for k in ("glass_f", "glass_r", "glass_ws", "glass_bl"):
-        o[k + "_in"] = (o[k][0], offset_poly(o[k][1], SEAL))
+        o[k + "_in"] = (o[k][0], offset_poly(o[k][1], SEAL_W[k]))
     return o
 
 
@@ -177,7 +208,13 @@ def bisect_polyline(bm, poly2d, proj: str, pred, closed=True, margin=0.03):
         faces = []
         for f in bm.faces:
             c = f.calc_center_median()
-            if lo[0] <= c[a] <= hi[0] and lo[1] <= c[b] <= hi[1] and pred(f, c):
+            # Test the face's own extent, not its centre: the boolean arch cuts leave long
+            # slivers whose centre lies away from the line they cross.
+            ca = [v.co[a] for v in f.verts]
+            cb = [v.co[b] for v in f.verts]
+            if max(ca) < lo[0] or min(ca) > hi[0] or max(cb) < lo[1] or min(cb) > hi[1]:
+                continue
+            if pred(f, c):
                 faces.append(f)
         if not faces:
             continue
@@ -253,9 +290,11 @@ def classify(bm) -> None:
         name = "body"
         if r == REGION_WHEELHOUSE:
             name = "wheelhouse"
-        elif s == shell.CAP_FACE_F or (s == shell.CAP_FILLET_F and r == shell.REGION_LOWER and ay < 0.70):
+        elif r == shell.REGION_LOWER and s in (shell.CAP_FILLET_F, shell.CAP_FILLET_R) and z < z_underbody(x):
+            name = "underbody"
+        elif s == shell.CAP_FACE_F or (s == shell.CAP_FILLET_F and r == shell.REGION_LOWER and ay < END_PANEL_HALF):
             name = "front_panel"
-        elif s == shell.CAP_FILLET_R and r == shell.REGION_LOWER and ay < 0.70:
+        elif s == shell.CAP_FILLET_R and r == shell.REGION_LOWER and ay < END_PANEL_HALF:
             name = "rear_panel"
         elif s == shell.CAP_FACE_R:
             name = "trunk" if (z > Z_TRUNK_REAR and ay < TRUNK_HALF) else "rear_panel"
@@ -275,7 +314,7 @@ def classify(bm) -> None:
             else:
                 name = "roof"
         else:
-            if r == shell.REGION_LOWER and (f.normal.z < -0.6 or (ay < 0.62 and z < 0.45)):
+            if r == shell.REGION_LOWER and z < z_underbody(x):
                 name = "underbody"
             elif point_in_poly((x, z), ol["glass_f"][1]) and r == shell.REGION_SIDE:
                 name = "glass_f" + side_of(c)
@@ -287,7 +326,7 @@ def classify(bm) -> None:
                 name = "door_r" + side_of(c)
             elif x >= X_DOOR_F - 0.02:
                 name = "fender_f" + side_of(c)
-            elif x <= X_DOOR_R + 0.02 and z > 0.0:
+            elif (x <= X_DOOR_R + 0.02 and z > 0.0) or (x < X_LIP_END and z > Z_DOOR_BOTTOM):
                 name = "quarter_r" + side_of(c)
             else:
                 name = "body"
@@ -316,6 +355,29 @@ def cut_panels(bm) -> None:
 
     for key in ("door_f", "door_r"):
         bisect_polyline(bm, ol[key][1], "xz", sidep)
+    # rear wing lip around the arch against the sill, under the rear door's corner
+    x_arch = P.X_AXLE_R + math.sqrt(P.ARCH_R_R**2 - (Z_DOOR_BOTTOM - P.ARCH_Z) ** 2)
+    bisect_polyline(bm, [(x_arch - 0.02, Z_DOOR_BOTTOM), (X_LIP_END, Z_DOOR_BOTTOM)], "xz", sidep,
+                    closed=False, margin=0.01)
+
+    # paint / underbody split: a clean line instead of a per-face staircase
+    def lowp(f, c):
+        return f[reg] == shell.REGION_LOWER and f[sta] not in (shell.CAP_FACE_F, shell.CAP_FACE_R)
+
+    under = sample(z_underbody, P.X_FACE_R, P.X_FACE_F, 90)
+    bisect_polyline(bm, under, "xz", lowp, closed=False, margin=0.02)
+
+    # front / rear panel against the wings, across the rounded corners
+    def filletp(f, c):
+        return f[reg] == shell.REGION_LOWER and f[sta] in (shell.CAP_FILLET_F, shell.CAP_FILLET_R)
+
+    xf1 = P.X_FACE_F - P.END_RADIUS_F - 0.02
+    xr1 = P.X_FACE_R + P.END_RADIUS_R + 0.02
+    for sgn in (1, -1):
+        bisect_polyline(bm, [(xf1, sgn * END_PANEL_HALF), (P.X_FACE_F + 0.02, sgn * END_PANEL_HALF)], "xy",
+                        filletp, closed=False)
+        bisect_polyline(bm, [(P.X_FACE_R - 0.02, sgn * END_PANEL_HALF), (xr1, sgn * END_PANEL_HALF)], "xy",
+                        filletp, closed=False)
     for key in ("glass_f", "glass_r", "glass_f_in", "glass_r_in"):
         bisect_polyline(bm, ol[key][1], "xz", sidegl)
     for key in ("glass_ws", "glass_bl", "glass_ws_in", "glass_bl_in"):
@@ -460,6 +522,33 @@ def glass_with_seal(o: bpy.types.Object) -> None:
     me.materials.append(material("glass", (0.6, 0.7, 0.72, 0.25), roughness=0.02, alpha=0.25))
     me.materials.append(material("rubber_black", (0.015, 0.015, 0.015, 1), roughness=0.7))
     me.shade_smooth()
+    if o.name in DOOR_GLASS:
+        split_window(o)
+
+
+DOOR_GLASS = ("glass_fl", "glass_fr", "glass_rl", "glass_rr")
+
+
+def split_window(o: bpy.types.Object) -> bpy.types.Object:
+    """Door glass: the pane becomes its own object (window_xx) so it can wind down;
+    the rubber surround stays on the door."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    pane = bm.copy()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 0], context="FACES")
+    bmesh.ops.delete(pane, geom=[f for f in pane.faces if f.material_index != 0], context="FACES")
+    for b in (bm, pane):
+        bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(o.data)
+    bm.free()
+    m = bpy.data.meshes.new("window_" + o.name[6:])
+    pane.to_mesh(m)
+    pane.free()
+    m.materials.append(o.data.materials[0])
+    m.shade_smooth()
+    w = bpy.data.objects.new("window_" + o.name[6:], m)
+    bpy.context.scene.collection.objects.link(w)
+    return w
 
 
 def build_body(shell_obj: bpy.types.Object) -> dict[str, bpy.types.Object]:

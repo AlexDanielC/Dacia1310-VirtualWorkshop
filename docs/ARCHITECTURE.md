@@ -17,7 +17,8 @@ tools/
 app/                TypeScript + Three.js front end (Vite)
   main.ts             application wiring: selection, actions, undo, views, keys
   core/Viewer.ts      renderer, camera, orbit controls, WASD, post-processing, captures
-  core/Environments.ts studio / garage / technical environments (HDRI lighting)
+  core/Environments.ts studio / workshop / technical environments (HDRI or procedural lighting)
+  core/Workshop.ts     the modelled workshop room (simple shapes, no photographs)
   core/CarModel.ts    loads the glTF, physical materials, parts, hinges, X-ray, modes
   core/materials.ts   Blender material names → MeshPhysicalMaterial
   core/views.ts       preset views and the solved photo cameras

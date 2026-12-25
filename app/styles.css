@@ -324,6 +324,63 @@ kbd {
   color: var(--ink-2);
 }
 
+.tree .filtered {
+  display: none;
+}
+
+.tree .row .when {
+  flex: 0 0 auto;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #8a5a12;
+  background: #fbefd9;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+.maint-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.maint-toggle::before {
+  content: "🔧";
+}
+
+.maint-toggle:hover {
+  background: var(--paper-2);
+}
+
+.maint-toggle.on {
+  background: #13202e;
+  border-color: #13202e;
+  color: #fff;
+}
+
+.maint-toggle .grow {
+  flex: 1;
+}
+
+.maint-toggle small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
 .tree .row.selected {
   background: #dfe9f3;
   color: var(--ink);
@@ -736,6 +793,155 @@ kbd {
   margin-top: 10px;
 }
 
+/* ---------- workshop sections in the part card ---------- */
+.info .workshop {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.info details.ws {
+  border-bottom: 1px solid var(--line);
+  padding: 2px 0;
+}
+
+.info details.ws summary {
+  cursor: pointer;
+  font-family: var(--font-din);
+  font-size: 14px;
+  padding: 7px 0;
+  list-style-position: inside;
+}
+
+.info details.ws summary small {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.info .workshop p.lead {
+  margin: 2px 0 6px;
+}
+
+.info .workshop ol {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.info .workshop ul {
+  list-style: none;
+  margin: 2px 0 8px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.info .workshop li {
+  padding: 5px 0;
+}
+
+.info .workshop li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.info .ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.info .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.info .dot.documentat {
+  background: var(--ok);
+}
+
+.info .dot.reconstituit {
+  background: var(--info);
+}
+
+.info .dot.didactic {
+  background: var(--warn);
+}
+
+.info .dot.neverificat {
+  background: var(--muted);
+}
+
+.info .checks .val {
+  font-family: var(--font-din);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.info .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.info .tag {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+}
+
+.info .tag.when {
+  background: #e8f0f8;
+  color: #24507a;
+}
+
+.info .tag.own {
+  background: #e5f3ec;
+  color: #23633f;
+}
+
+.info .links .kind {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin-right: 6px;
+}
+
+.info .links .to {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #2a6fb3;
+  cursor: pointer;
+}
+
+.info .links span.to {
+  color: var(--ink);
+  cursor: default;
+}
+
+.info .links .why {
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+.info p.ws-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border-radius: 7px;
+  padding: 7px 9px;
+}
+
 /* ---------- misc ---------- */
 .statusbar {
   grid-area: status;
@@ -888,6 +1094,33 @@ kbd {
 .dim-label small {
   color: #9fd3a8;
   margin-left: 6px;
+}
+
+/* name of the selected part, above it in the scene */
+.part-tag {
+  position: relative;
+  margin-bottom: 10px;
+  font-family: var(--font-din);
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(19, 32, 46, 0.9);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border-bottom: 2px solid #f29d38;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.part-tag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: #f29d38;
 }
 
 .labels-layer {

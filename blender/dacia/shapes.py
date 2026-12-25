@@ -44,8 +44,13 @@ def extrude_outline(name: str, outline, depth: float, bevel: float = 0.0, bevel_
     return me
 
 
-def sweep(name: str, profile, path, closed_path: bool = False, up=(0, 0, 1), cap: bool = True):
-    """Sweep a 2D profile (u along the path normal, v along 'up') along a 3D path."""
+def sweep(name: str, profile, path, closed_path: bool = False, up=(0, 0, 1), cap: bool = True,
+          closed_profile: bool = False):
+    """Sweep a 2D profile (u along the path normal, v along 'up') along a 3D path.
+
+    closed_profile joins the last profile point back to the first, so a solid
+    section (bumper, strip, handle) becomes a closed, manifold mesh.
+    """
     path = [Vector(p) for p in path]
     upv = Vector(up)
     n = len(path)
@@ -68,8 +73,9 @@ def sweep(name: str, profile, path, closed_path: bool = False, up=(0, 0, 1), cap
     rows = n if closed_path else n - 1
     for i in range(rows):
         i2 = (i + 1) % n
-        for k in range(m - 1):
-            faces.append((i * m + k, i * m + k + 1, i2 * m + k + 1, i2 * m + k))
+        for k in range(m if closed_profile else m - 1):
+            k2 = (k + 1) % m
+            faces.append((i * m + k, i * m + k2, i2 * m + k2, i2 * m + k))
     if cap and not closed_path:
         faces.append(tuple(range(m - 1, -1, -1)))
         faces.append(tuple((n - 1) * m + k for k in range(m)))

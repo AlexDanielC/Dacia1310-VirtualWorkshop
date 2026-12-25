@@ -77,6 +77,19 @@ def corner(x: float) -> tuple[float, float, float, float]:
     return yb, zb, yt, zt
 
 
+HOOD_DOME_H = 0.009  # REC: raised centre strip of the bonnet, visible in both reference photos
+HOOD_DOME_HALF = 0.095
+
+
+def hood_dome(x: float, y: np.ndarray) -> np.ndarray:
+    """Height added by the stamped centre bulge of the hood (zero outside the hood)."""
+    fx = smoothstep(P.X_COWL + 0.03, P.X_COWL + 0.12, x) * smoothstep(P.X_FACE_F - 0.010, P.X_FACE_F - 0.070, x)
+    if fx <= 0:
+        return np.zeros_like(y)
+    fy = smoothstep(HOOD_DOME_HALF + 0.022, HOOD_DOME_HALF - 0.012, np.abs(y))
+    return HOOD_DOME_H * fx * fy
+
+
 def half_section(x: float) -> tuple[np.ndarray, np.ndarray]:
     """Half-section points (y ≥ 0) and their region tags, bottom → top."""
     ys = float(P.side_y(x))
@@ -110,6 +123,7 @@ def half_section(x: float) -> tuple[np.ndarray, np.ndarray]:
     y_top = yt * u
     edge = smoothstep(0.55, 1.0, u)
     z_top = zc - crown * (u**2 * (1 - 0.35 * edge) + 0.35 * edge * u**6)
+    z_top = z_top + hood_dome(x, y_top)
     top = np.stack([y_top, z_top], axis=1)
 
     pts = np.vstack([lower, side[1:], top[1:]])

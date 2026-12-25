@@ -96,7 +96,7 @@ Codul este sub licența [MIT](LICENSE). Modelul 3D și resursele proprii sunt su
 **Unofficial project.** This is a personal, non-commercial educational project, not affiliated with Automobile Dacia or Renault Group.
 
 - The body is generated procedurally in Blender from Python scripts. Its proportions come from the FIA homologation form A-5151, and the rest of the shape is measured from camera-calibrated Wikimedia Commons photographs. **Compare** mode overlays the model on a reference photo from the solved camera.
-- Three.js PBR rendering with HDRI lighting; studio, garage and technical-grid environments; realistic and technical display modes.
+- Three.js PBR rendering with HDRI lighting; studio, modelled workshop and technical-grid environments; realistic and technical display modes.
 - Openable doors, hood and trunk; X-ray; hide, isolate and undo; Romanian search with popular part names.
 - Every component card states its accuracy: *documented*, *reconstructed*, *didactic* or *unverified*. Torque values, tolerances or wiring are never invented.
 

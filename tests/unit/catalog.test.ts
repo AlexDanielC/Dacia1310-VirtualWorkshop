@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, PARTS } from "../../app/data/catalog";
+import { WORKSHOP } from "../../app/data/workshop";
 
 /** Part ids exported by blender/export.py (PARTS dict keys and WHEELS keys). */
 function exportedIds(): string[] {
@@ -33,6 +34,31 @@ describe("catalogue", () => {
   it("marks every opening travel with an accuracy status", () => {
     for (const p of PARTS.filter((x) => x.opening)) {
       expect(p.opening!.status, p.id).toMatch(/documentat|reconstituit|didactic|neverificat/);
+    }
+  });
+});
+
+describe("workshop data", () => {
+  const ids = new Set(PARTS.map((p) => p.id));
+
+  it("belongs to catalogued parts and links only to catalogued parts", () => {
+    for (const [id, w] of Object.entries(WORKSHOP)) {
+      expect(ids.has(id), id).toBe(true);
+      for (const l of w.links ?? []) {
+        expect(ids.has(l.to), `${id} → ${l.to}`).toBe(true);
+        expect(l.to, id).not.toBe(id);
+      }
+    }
+  });
+
+  it("cites a manual page and a status for every check", () => {
+    for (const [id, w] of Object.entries(WORKSHOP)) {
+      for (const c of w.checks ?? []) {
+        expect(c.ref.p, `${id}: ${c.what}`).toBeGreaterThan(0);
+        expect(c.ref.p, `${id}: ${c.what}`).toBeLessThanOrEqual(273);
+        expect(c.status, `${id}: ${c.what}`).toMatch(/documentat|reconstituit|didactic|neverificat/);
+      }
+      if (w.access) expect(w.access.status, id).toMatch(/documentat|reconstituit|didactic|neverificat/);
     }
   });
 });

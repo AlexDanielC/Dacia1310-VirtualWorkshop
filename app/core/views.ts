@@ -18,7 +18,8 @@ export const VIEWS: Record<ViewId, CameraPose & { label: string; below?: boolean
   bottom: { label: "Dedesubt", position: v(CX + 0.001, -7.5, 0), target: v(CX, 0.3, 0), fov: 32, below: true },
   // driver's eye: left-hand drive, steering wheel at z = -0.36
   cabin: { label: "Habitaclu", position: v(-0.22, 1.12, -0.36), target: v(0.6, 1.0, -0.3), fov: 62 },
-  engine: { label: "Compartiment motor", position: v(3.4, 2.25, -1.25), target: v(1.45, 0.7, 0), fov: 36 },
+  // from above the left wing: the hood is hinged at the front and stands over the bay
+  engine: { label: "Compartiment motor", position: v(1.5, 2.6, -2.4), target: v(1.42, 0.62, 0), fov: 36 },
 };
 
 export interface PhotoRef {
