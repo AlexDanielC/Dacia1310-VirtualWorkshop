@@ -95,7 +95,7 @@ test("search shows a part under the hood in X-ray with its access open", async (
   await page.keyboard.type("dop golire");
   await page.keyboard.press("Enter");
   await expect(page.locator("#info h3")).toHaveText("Dop golire ulei");
-  await expect(page.locator(".part-tag")).toHaveText("Dop golire ulei");
+  await expect(page.locator(".part-tag .name")).toHaveText("Dop golire ulei");
   await expect(page.locator(".part-tag")).toBeVisible();
   await expect(page.locator('[data-act="xray"]')).toHaveClass(/on/);
   await expect(page.locator('#info details[data-section="acces"]')).toHaveAttribute("open", "");
