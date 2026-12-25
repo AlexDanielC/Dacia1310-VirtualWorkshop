@@ -1,0 +1,12 @@
+name: Problemă / Bug
+description: Ceva nu funcționează cum ar trebui
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: Versiune, placeholder: "v0.1.0" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: Ce s-a întâmplat, description: "Pași, ce te așteptai, ce ai văzut. Atașează o captură (F8)." }
+    validations: { required: true }

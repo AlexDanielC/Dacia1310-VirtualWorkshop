@@ -1,0 +1,27 @@
+# dependencies and builds
+node_modules/
+dist/
+portable/
+src-tauri/target/
+src-tauri/gen/
+
+# tests
+test-results/
+playwright-report/
+
+# Python / Blender
+__pycache__/
+*.pyc
+*.blend1
+
+# local-only study material (copyrighted photos, never committed)
+reference/local/
+
+# editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store
+*.log
+.claude/settings.local.json

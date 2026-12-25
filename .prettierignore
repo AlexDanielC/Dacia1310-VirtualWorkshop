@@ -1,0 +1,10 @@
+dist
+portable
+node_modules
+public
+reference
+src-tauri/target
+src-tauri/gen
+docs/captures
+package-lock.json
+*.md

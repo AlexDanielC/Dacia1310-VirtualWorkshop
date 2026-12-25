@@ -1,0 +1,333 @@
+{
+ "image": "reference/commons/1986_Dacia_1310_TLX_in_Light_Blue_front_right.jpg",
+ "size": [
+  3840,
+  2432
+ ],
+ "initial_position": [
+  4.0,
+  -5.0,
+  1.2
+ ],
+ "unknowns": {
+  "zh": 0.66,
+  "xh": 1.95
+ },
+ "points": [
+  {
+   "name": "RR wheel centre",
+   "px": [
+    470,
+    1490
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RR rim top",
+   "px": [
+    470,
+    1330
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.46099999999999997
+   ]
+  },
+  {
+   "name": "RR rim bottom",
+   "px": [
+    480,
+    1648
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.10699999999999998
+   ]
+  },
+  {
+   "name": "RR rim front",
+   "px": [
+    555,
+    1490
+   ],
+   "xyz": [
+    -1.0434999999999999,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RR rim back",
+   "px": [
+    390,
+    1490
+   ],
+   "xyz": [
+    -1.3975,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF wheel centre",
+   "px": [
+    2010,
+    1875
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF rim top",
+   "px": [
+    1990,
+    1660
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.46099999999999997
+   ]
+  },
+  {
+   "name": "RF rim bottom",
+   "px": [
+    2020,
+    2095
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.10699999999999998
+   ]
+  },
+  {
+   "name": "RF rim front",
+   "px": [
+    2150,
+    1880
+   ],
+   "xyz": [
+    1.3975,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF rim back",
+   "px": [
+    1862,
+    1870
+   ],
+   "xyz": [
+    1.0434999999999999,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "Headlamp R outer",
+   "px": [
+    2793,
+    1502
+   ],
+   "xyz": [
+    "xh",
+    -0.706,
+    "zh"
+   ]
+  },
+  {
+   "name": "Headlamp R inner",
+   "px": [
+    2965,
+    1480
+   ],
+   "xyz": [
+    "xh",
+    -0.522,
+    "zh"
+   ]
+  },
+  {
+   "name": "Headlamp L inner",
+   "px": [
+    3625,
+    1320
+   ],
+   "xyz": [
+    "xh",
+    0.522,
+    "zh"
+   ]
+  },
+  {
+   "name": "Headlamp L outer",
+   "px": [
+    3690,
+    1305
+   ],
+   "xyz": [
+    "xh",
+    0.706,
+    "zh"
+   ]
+  }
+ ],
+ "measure": [
+  {
+   "name": "front door front edge (belt)",
+   "px": [
+    1600,
+    1060
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "front door front edge (low)",
+   "px": [
+    1600,
+    1660
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "B gap (belt)",
+   "px": [
+    945,
+    1020
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "B gap (low)",
+   "px": [
+    965,
+    1527
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "rear door rear edge (top)",
+   "px": [
+    482,
+    945
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "rear door rear edge (low)",
+   "px": [
+    491,
+    1255
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "belt at B pillar",
+   "px": [
+    1073,
+    955
+   ],
+   "plane": "y",
+   "value": -0.79
+  },
+  {
+   "name": "belt at C pillar",
+   "px": [
+    609,
+    891
+   ],
+   "plane": "y",
+   "value": -0.79
+  },
+  {
+   "name": "front arch top",
+   "px": [
+    1891,
+    1455
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "A pillar base",
+   "px": [
+    1645,
+    955
+   ],
+   "plane": "y",
+   "value": -0.74
+  },
+  {
+   "name": "windshield top R",
+   "px": [
+    1436,
+    527
+   ],
+   "plane": "y",
+   "value": -0.66
+  },
+  {
+   "name": "roof rear R (C top)",
+   "px": [
+    600,
+    500
+   ],
+   "plane": "y",
+   "value": -0.65
+  },
+  {
+   "name": "trunk rear top corner",
+   "px": [
+    109,
+    945
+   ],
+   "plane": "y",
+   "value": -0.76
+  },
+  {
+   "name": "rear bumper end",
+   "px": [
+    55,
+    1255
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "hood front corner R",
+   "px": [
+    2690,
+    1364
+   ],
+   "plane": "y",
+   "value": -0.76
+  },
+  {
+   "name": "front bumper corner low",
+   "px": [
+    2436,
+    1709
+   ],
+   "plane": "y",
+   "value": -0.8
+  }
+ ],
+ "free_principal": false
+}

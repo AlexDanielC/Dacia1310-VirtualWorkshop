@@ -1,0 +1,72 @@
+{
+  "position": [
+    -5.1741,
+    -3.7517,
+    1.4759
+  ],
+  "rotation_euler_xyz_deg": [
+    82.397,
+    1.299,
+    -50.982
+  ],
+  "rotvec": [
+    1.3450771637235646,
+    -0.6200575954656625,
+    -0.7432558818027681
+  ],
+  "focal_px": 6333.7,
+  "lens_mm_36": 59.38,
+  "principal_offset_px": [
+    0.0,
+    0.0
+  ],
+  "unknowns": {},
+  "rms_px": 23.09,
+  "residuals": {
+    "RR centre": [
+      3.6,
+      -0.0
+    ],
+    "RR rim top": [
+      -0.4,
+      1.5
+    ],
+    "RR rim bottom": [
+      2.6,
+      -4.5
+    ],
+    "RR rim rearward": [
+      -2.1,
+      44.3
+    ],
+    "RR rim forward": [
+      -4.8,
+      -42.0
+    ],
+    "RF centre": [
+      2.0,
+      1.6
+    ],
+    "RF rim top": [
+      0.5,
+      -3.8
+    ],
+    "RF rim bottom": [
+      -2.6,
+      5.0
+    ],
+    "RF rim rearward": [
+      17.5,
+      25.1
+    ],
+    "RF rim forward": [
+      -10.4,
+      -21.0
+    ]
+  },
+  "image": "reference/commons/1986_Dacia_1310_TLX_in_Light_Blue_rear_right.jpg",
+  "size": [
+    3840,
+    2394
+  ]
+}

@@ -1,0 +1,16 @@
+name: Corectură tehnică
+description: O formă, o cotă sau o informație care nu corespunde mașinii reale
+labels: [fidelitate]
+body:
+  - type: input
+    id: part
+    attributes: { label: Componenta, placeholder: "ex. Capotă motor" }
+    validations: { required: true }
+  - type: textarea
+    id: fix
+    attributes: { label: Corectura propusă }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: Sursa, description: "Manual, catalog de piese, pagină, fotografie cu licență liberă." }
+    validations: { required: true }

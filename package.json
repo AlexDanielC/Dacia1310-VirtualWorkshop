@@ -1,0 +1,44 @@
+{
+  "name": "dacia1310-virtualworkshop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Atelier virtual 3D, fotorealist, pentru Dacia 1310 (1984–1991).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test tests/e2e/app.spec.ts",
+    "model": "node tools/build-model.mjs",
+    "captures": "playwright test tests/e2e/captures.spec.ts",
+    "tauri": "tauri",
+    "desktop": "tauri build --no-bundle && node tools/copy-portable.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.188.0",
+    "eslint": "^10.0.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

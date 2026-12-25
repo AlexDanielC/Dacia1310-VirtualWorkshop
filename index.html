@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Atelier virtual 3D pentru Dacia 1310 — proiect educațional neoficial." />
+    <title>Dacia 1310 — Virtual Workshop</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 40 46" aria-hidden="true">
+            <path d="M3 3h34v18c0 11-8 18-17 22C11 39 3 32 3 21z" fill="none" stroke="currentColor" stroke-width="3" />
+            <path d="M11 14h18M11 21h18M13 28h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <div class="brand-text">
+            <span class="brand-title">DACIA 1310</span>
+            <span class="brand-sub">VIRTUAL WORKSHOP</span>
+          </div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Mod de afișare">
+          <button data-mode="realist" class="active" role="radio" aria-checked="true">Realist</button>
+          <button data-mode="tehnic" role="radio" aria-checked="false">Tehnic</button>
+        </div>
+        <div class="topbar-right">
+          <span id="version" class="version"></span>
+          <button id="btn-help" class="icon-btn" title="Ajutor (F1)" aria-label="Ajutor">?</button>
+          <button id="btn-full" class="icon-btn" title="Ecran complet (F11)" aria-label="Ecran complet">⤢</button>
+        </div>
+      </header>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <h2>Componente <span id="part-count" class="count"></span></h2>
+          <label class="search">
+            <input id="search" type="search" placeholder="Caută o piesă… (ex. far, capotă, stop)" autocomplete="off" />
+            <kbd>/</kbd>
+          </label>
+          <ul id="search-results" class="search-results" hidden></ul>
+        </div>
+        <nav id="tree" class="tree" aria-label="Componente"></nav>
+        <div class="sidebar-foot">
+          <button id="btn-show-all" class="link-btn">Arată tot</button>
+          <button id="btn-reset" class="link-btn">Resetează</button>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <canvas id="viewport"></canvas>
+        <div id="compare" class="compare" hidden>
+          <img id="compare-img" alt="Fotografie de referință" />
+        </div>
+        <div class="stage-title">
+          <div class="eyebrow">BERLINĂ · GENERAȚIA 1984–1991</div>
+          <h1>Dacia 1310</h1>
+          <div class="sub">1 289 cm³ · 4 cilindri în linie · tracțiune față</div>
+        </div>
+
+        <div class="env-switch">
+          <button id="btn-env" class="pill" title="Schimbă mediul">
+            <span class="pill-dot"></span><span id="env-name">Studio</span>
+          </button>
+        </div>
+
+        <div class="toolbar" role="toolbar" aria-label="Instrumente">
+          <button data-act="zoom-in" title="Apropie">＋</button>
+          <button data-act="zoom-out" title="Depărtează">－</button>
+          <button data-act="home" title="Perspectivă implicită (R)">⌂</button>
+          <hr />
+          <button data-act="xray" title="Transparență X-Ray (X)" data-toggle>◐</button>
+          <button data-act="open" title="Deschide / închide tot (O)" data-toggle>⇱</button>
+          <button data-act="lights" title="Lumini (L)" data-toggle>✺</button>
+          <button data-act="rotate" title="Rotire automată (Space pauză)" data-toggle>↻</button>
+          <button data-act="dims" title="Dimensiuni documentate" data-toggle>↔</button>
+          <hr />
+          <button data-act="shot" title="Captură de ecran (F8)">◉</button>
+        </div>
+
+        <div id="xray-slider" class="slider-card" hidden>
+          <label>Transparență <input id="xray-range" type="range" min="0.05" max="0.9" step="0.01" value="0.22" /></label>
+        </div>
+        <div id="compare-card" class="slider-card compare-card" hidden>
+          <label>Fotografie <input id="compare-range" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
+          <small id="compare-credit"></small>
+        </div>
+
+        <nav class="viewbar" aria-label="Vederi">
+          <button data-view="perspective" class="active">Perspectivă</button>
+          <button data-view="front">Față</button>
+          <button data-view="side">Profil</button>
+          <button data-view="rear">Spate</button>
+          <button data-view="top">Sus</button>
+          <button data-view="bottom">Dedesubt</button>
+          <button data-view="cabin">Habitaclu</button>
+          <button data-view="photo">Foto</button>
+          <button data-view="compare" title="Suprapune modelul peste fotografia de referință">Comparație</button>
+        </nav>
+
+        <section id="info" class="info" hidden aria-live="polite"></section>
+        <div id="toast" class="toast" hidden></div>
+        <div id="loading" class="loading"><div class="bar"><span></span></div><p>Se încarcă modelul…</p></div>
+      </main>
+
+      <footer class="statusbar">
+        <span class="crumbs" id="crumbs">Model 3D / Reconstituire</span>
+        <span class="keys">
+          <b>Glisare</b> rotire <b>Rotiță</b> zoom <b>Buton central</b> panoramare <b>Click</b> selectare
+          <b>F</b> centrare <b>E</b> acționare <b>H</b> ascunde <b>F1</b> ajutor
+        </span>
+      </footer>
+    </div>
+
+    <dialog id="help" class="help">
+      <form method="dialog">
+        <header><h2>Ghid rapid</h2><button class="icon-btn" aria-label="Închide">✕</button></header>
+        <div id="help-body"></div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,246 @@
+{
+ "image": "reference/commons/1986_Dacia_1310_TLX_in_Light_Blue_rear_right.jpg",
+ "size": [
+  3840,
+  2394
+ ],
+ "initial_position": [
+  -5.0,
+  -4.0,
+  1.3
+ ],
+ "unknowns": {},
+ "points": [
+  {
+   "name": "RR centre",
+   "px": [
+    2131,
+    1845
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RR rim top",
+   "px": [
+    2131,
+    1627
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.46099999999999997
+   ]
+  },
+  {
+   "name": "RR rim bottom",
+   "px": [
+    2136,
+    2064
+   ],
+   "xyz": [
+    -1.2205,
+    -0.735,
+    0.10699999999999998
+   ]
+  },
+  {
+   "name": "RR rim rearward",
+   "px": [
+    2000,
+    1845
+   ],
+   "xyz": [
+    -1.3975,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RR rim forward",
+   "px": [
+    2269,
+    1845
+   ],
+   "xyz": [
+    -1.0434999999999999,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF centre",
+   "px": [
+    3473,
+    1409
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF rim top",
+   "px": [
+    3476,
+    1255
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.46099999999999997
+   ]
+  },
+  {
+   "name": "RF rim bottom",
+   "px": [
+    3476,
+    1564
+   ],
+   "xyz": [
+    1.2205,
+    -0.735,
+    0.10699999999999998
+   ]
+  },
+  {
+   "name": "RF rim rearward",
+   "px": [
+    3385,
+    1409
+   ],
+   "xyz": [
+    1.0434999999999999,
+    -0.735,
+    0.284
+   ]
+  },
+  {
+   "name": "RF rim forward",
+   "px": [
+    3555,
+    1409
+   ],
+   "xyz": [
+    1.3975,
+    -0.735,
+    0.284
+   ]
+  }
+ ],
+ "measure": [
+  {
+   "name": "rear body corner (mid)",
+   "px": [
+    1273,
+    1500
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "rear body corner (top)",
+   "px": [
+    1273,
+    1330
+   ],
+   "plane": "y",
+   "value": -0.79
+  },
+  {
+   "name": "rear bumper end low",
+   "px": [
+    1518,
+    1773
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "trunk lid rear corner",
+   "px": [
+    1200,
+    1318
+   ],
+   "plane": "y",
+   "value": -0.76
+  },
+  {
+   "name": "rear door rear edge top",
+   "px": [
+    2264,
+    1009
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "rear door rear edge low",
+   "px": [
+    2327,
+    1455
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "B gap top",
+   "px": [
+    2800,
+    982
+   ],
+   "plane": "y",
+   "value": -0.8
+  },
+  {
+   "name": "B gap low",
+   "px": [
+    2890,
+    1527
+   ],
+   "plane": "y",
+   "value": -0.81
+  },
+  {
+   "name": "backlight base R",
+   "px": [
+    1800,
+    991
+   ],
+   "plane": "y",
+   "value": -0.7
+  },
+  {
+   "name": "backlight top R",
+   "px": [
+    2036,
+    500
+   ],
+   "plane": "y",
+   "value": -0.64
+  },
+  {
+   "name": "C vent front",
+   "px": [
+    2182,
+    830
+   ],
+   "plane": "y",
+   "value": -0.77
+  },
+  {
+   "name": "rear arch top",
+   "px": [
+    2240,
+    1500
+   ],
+   "plane": "y",
+   "value": -0.81
+  }
+ ],
+ "free_principal": false
+}
